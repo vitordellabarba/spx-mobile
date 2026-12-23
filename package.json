@@ -1,0 +1,12 @@
+{
+  "name": "spx-gestor-cloud",
+  "version": "6.16.0",
+  "description": "SPX Gestor (Audit + Pesquisa BR + EAH) rodando no Google Cloud Run sem Userscript",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

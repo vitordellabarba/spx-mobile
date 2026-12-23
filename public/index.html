@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#E03E23" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>SPX Gestor v6.24 (Cloud)</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #F5F5F5; color: #222222; min-height: 100vh; }
+    .cloud-bar {
+      position: fixed; top: 0; left: 0; right: 0; height: 44px; z-index: 999999;
+      background: #1C2434; color: #FFFFFF; display: flex; align-items: center;
+      justify-content: space-between; padding: 0 14px; font-size: 12.5px;
+      border-bottom: 1px solid #141A26;
+    }
+    .cloud-left { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; display: inline-block; }
+    .dot.on { background: #22c55e; }
+    .cloud-btn {
+      background: #EE4D2D; color: #FFFFFF; border: none; border-radius: 4px;
+      padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 1000000;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      background: #FFFFFF; border-radius: 4px; border: 1px solid #E5E5E5; max-width: 540px; width: 100%;
+      padding: 18px; box-shadow: 0 4px 16px rgba(0,0,0,.14);
+    }
+    .modal-box h2 { margin: 0 0 8px; font-size: 16px; color: #222222; }
+    .modal-box p { margin: 0 0 10px; font-size: 12.5px; color: #666666; line-height: 1.45; }
+    .modal-box textarea {
+      width: 100%; height: 110px; padding: 10px; border: 1px solid #DCDFE6;
+      border-radius: 4px; font-size: 12px; font-family: monospace;
+    }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+    .btn-sec { background: #FFFFFF; color: #222222; border: 1px solid #DCDFE6; border-radius: 4px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="cloud-bar">
+    <div class="cloud-left">
+      <span class="dot" id="sessDot"></span>
+      <span id="sessText">SPX Cloud: verificando sessão...</span>
+    </div>
+    <button class="cloud-btn" id="btnOpenSess">Conectar Sessão SPX</button>
+  </div>
+
+  <div class="modal-bg" id="sessModal">
+    <div class="modal-box">
+      <h2>Conectar Sessão SPX</h2>
+      <p>
+        1. No Chrome do PC, abra a aba da <b>SPX</b> logada.<br/>
+        2. Aperte <b>F12</b> &rarr; aba <b>Network</b> &rarr; clique com o botão direito em qualquer requisição &rarr; <b>Copy &rarr; Copy as cURL (bash)</b>.<br/>
+        3. Cole tudo aqui embaixo e clique em <b>Salvar</b> (o servidor extrai o Cookie e o Token automaticamente):
+      </p>
+      <textarea id="cookieInput" placeholder="Cole aqui o 'Copy as cURL' ou o texto do Cookie..."></textarea>
+      <div class="modal-actions">
+        <button class="btn-sec" id="btnCloseSess">Fechar</button>
+        <button class="cloud-btn" id="btnSaveSess">Salvar e Conectar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Intercepta chamadas da SPX (/api/... e /spx_delivery/...) para passar pelo proxy do Cloud Run
+    const origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      let url = typeof input === 'string' ? input : (input && input.url) || '';
+      const orig = window.location.origin;
+      if (url.startsWith(orig + '/api/') || url.startsWith(orig + '/spx_delivery/')) {
+        url = '/spx-proxy' + url.slice(orig.length);
+        if (typeof input === 'string') return origFetch(url, init);
+        return origFetch(new Request(url, input), init);
+      }
+      if (url.startsWith('/api/') || url.startsWith('/spx_delivery/')) {
+        url = '/spx-proxy' + url;
+        if (typeof input === 'string') return origFetch(url, init);
+        return origFetch(new Request(url, input), init);
+      }
+      return origFetch(input, init);
+    };
+
+    const sessDot = document.getElementById('sessDot');
+    const sessText = document.getElementById('sessText');
+    const sessModal = document.getElementById('sessModal');
+    const cookieInput = document.getElementById('cookieInput');
+
+    async function checkSession() {
+      try {
+        const r = await origFetch('/api/session/status');
+        const d = await r.json();
+        sessDot.classList.toggle('on', Boolean(d.connected));
+        sessText.textContent = d.connected ? 'SPX Cloud: Sessão Conectada' : 'SPX Cloud: Desconectado (clique em Conectar)';
+        if (!d.connected) sessModal.classList.add('open');
+      } catch (_) {
+        sessText.textContent = 'SPX Cloud: Erro ao checar sessão';
+      }
+    }
+
+    document.getElementById('btnOpenSess').addEventListener('click', () => sessModal.classList.add('open'));
+    document.getElementById('btnCloseSess').addEventListener('click', () => sessModal.classList.remove('open'));
+    document.getElementById('btnSaveSess').addEventListener('click', async () => {
+      const val = cookieInput.value.trim();
+      if (!val) return;
+      const r = await origFetch('/api/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cookie: val })
+      });
+      const d = await r.json();
+      if (d.ok) {
+        sessModal.classList.remove('open');
+        cookieInput.value = '';
+        await checkSession();
+        location.reload();
+      } else {
+        alert(d.error || 'Erro ao salvar sessão');
+      }
+    });
+
+    checkSession();
+  </script>
+  <script src="/spx_mobile_suite_v6.js"></script>
+</body>
+</html>
