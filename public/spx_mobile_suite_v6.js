@@ -374,6 +374,7 @@
     { reason_id: '113', reason_desc: 'Pacote não coube no veículo', local_lang: 'Pacote não coube no veículo', follow_up_id: 0, follow_up_action: 'Offline Resolve', follow_up_function: 'Offline Resolve' },
     { reason_id: '53', reason_desc: 'Avaria de Produto', local_lang: 'Avaria de Produto', follow_up_id: 11, follow_up_action: 'Escalate to HQ', follow_up_function: 'Submit Ticket', mandatory_fields: [1, 2] },
     { reason_id: '55', reason_desc: 'Avaria Liquida', local_lang: 'Avaria Liquida', follow_up_id: 11, follow_up_action: 'Escalate to HQ', follow_up_function: 'Submit Ticket', mandatory_fields: [1, 2] },
+    { reason_id: '56', reason_desc: 'Embalagem Vazia', local_lang: 'Embalagem Vazia', follow_up_id: 11, follow_up_action: 'Escalate to HQ', follow_up_function: 'Submit Ticket', mandatory_fields: [1, 2] },
     { reason_id: '116', reason_desc: 'Avaria Externa – SOC/LH/XPT/Driver', local_lang: 'Avaria Externa – SOC/LH/XPT/Driver', follow_up_id: 11, follow_up_action: 'Escalate to HQ', follow_up_function: 'Submit Ticket', mandatory_fields: [1, 2] }
   ];
 
@@ -3148,22 +3149,133 @@
     S.eahUploadProg = active > 0 ? ('Enviando ' + active + (active === 1 ? ' foto...' : ' fotos...')) : '';
   }
 
-  function uploadEahFiles(files) {
-    if (!files || !files.length) return;
+  function openEahPhotoPreview(src, name) {
+    if (!src) return;
+    var old = document.getElementById('sxeah-img-modal');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var m = document.createElement('div');
+    m.id = 'sxeah-img-modal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+    var box = document.createElement('div');
+    box.style.cssText = 'width:100%;max-width:460px;background:#111827;border-radius:12px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.5);display:flex;flex-direction:column;';
+    var hdr = document.createElement('div');
+    hdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#1F2937;color:#F9FAFB;font-size:13px;font-weight:600;';
+    var ttl = document.createElement('span');
+    ttl.textContent = name || 'Visualizar foto';
+    ttl.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;';
+    var cls = document.createElement('button');
+    cls.type = 'button';
+    cls.textContent = 'Fechar';
+    cls.style.cssText = 'border:0;background:#374151;color:#FFFFFF;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;';
+    hdr.appendChild(ttl);
+    hdr.appendChild(cls);
+    var imgWrap = document.createElement('div');
+    imgWrap.style.cssText = 'background:#000000;display:flex;align-items:center;justify-content:center;max-height:72vh;overflow:auto;';
+    var img = document.createElement('img');
+    img.src = src;
+    img.alt = name || 'Foto';
+    img.style.cssText = 'max-width:100%;max-height:72vh;object-fit:contain;display:block;';
+    imgWrap.appendChild(img);
+    box.appendChild(hdr);
+    box.appendChild(imgWrap);
+    m.appendChild(box);
+    var closeFn = function () { if (m.parentNode) m.parentNode.removeChild(m); };
+    cls.onclick = closeFn;
+    m.onclick = function (ev) { if (ev.target === m) closeFn(); };
+    document.body.appendChild(m);
+  }
+
+  function openEahCancelConfirm() {
+    var old = document.getElementById('sxeah-cancel-modal');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var eo = S.eahEo || {};
+    var r = eo.reason || {};
+    var m = document.createElement('div');
+    m.id = 'sxeah-cancel-modal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+    var card = document.createElement('div');
+    card.style.cssText = 'width:100%;max-width:340px;background:#FFFFFF;border-radius:12px;padding:18px 16px 14px;box-shadow:0 16px 40px rgba(0,0,0,.22);';
+    card.innerHTML = '<div style="font-size:16px;font-weight:700;color:#111827;margin-bottom:6px;">Cancelar ER?</div>'
+      + '<div style="font-size:13px;color:#4B5563;line-height:1.45;margin-bottom:14px;">Tem certeza que deseja cancelar a tratativa <b>' + esc(r.local_lang || r.reason_desc || '') + '</b> do pacote <b>' + esc(eo.shipment_id || '') + '</b>?</div>'
+      + '<div style="display:flex;gap:8px;">'
+      + '<button type="button" id="sxeah-cm-no" style="flex:1;min-height:40px;border:1px solid #D1D5DB;background:#FFFFFF;color:#374151;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">Voltar</button>'
+      + '<button type="button" id="sxeah-cm-yes" style="flex:1;min-height:40px;border:0;background:#CF1322;color:#FFFFFF;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">Sim, cancelar ER</button>'
+      + '</div>';
+    m.appendChild(card);
+    var closeFn = function () { if (m.parentNode) m.parentNode.removeChild(m); };
+    m.onclick = function (ev) { if (ev.target === m) closeFn(); };
+    document.body.appendChild(m);
+    var btnNo = card.querySelector('#sxeah-cm-no');
+    var btnYes = card.querySelector('#sxeah-cm-yes');
+    if (btnNo) btnNo.onclick = closeFn;
+    if (btnYes) btnYes.onclick = function () { closeFn(); actEah('cancel'); };
+  }
+
+  function sendEahEntry(entry, blob, draftRef, attempt) {
+    var orig = window.location.origin;
+    var fname = entry.file_name || ('foto_' + Date.now() + '.jpg');
+    var fd = new FormData();
+    fd.append('file', blob, fname);
+    fetch(orig + '/ticketcenter-api/escalation_ticket/attachment/upload', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'accept': 'application/json, text/plain, */*' },
+      body: fd
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || j.retcode !== 0 || !j.data || !j.data.url) {
+        throw new Error((j && j.message) || ('Erro upload ' + (j && j.retcode)));
+      }
+      if (S.eahFiles !== draftRef || draftRef.indexOf(entry) < 0) return;
+      entry.file_name = j.data.file_name || fname;
+      entry.url = j.data.url;
+      entry.status = 'done';
+      entry.error = '';
+      entry._blob = null;
+      syncEahUploadState();
+      if (S.mod === 'eah' && S.eahStep === 'resolve') draw({ silent: true });
+    }).catch(function (e) {
+      if (S.eahFiles !== draftRef || draftRef.indexOf(entry) < 0) return;
+      if ((attempt || 0) < 1) {
+        setTimeout(function () {
+          if (S.eahFiles !== draftRef || draftRef.indexOf(entry) < 0) return;
+          sendEahEntry(entry, blob, draftRef, (attempt || 0) + 1);
+        }, 700);
+        return;
+      }
+      entry.status = 'error';
+      entry.error = e && e.message ? e.message : 'Falha no upload';
+      toast('Erro ao subir ' + fname + ': ' + entry.error);
+      syncEahUploadState();
+      if (S.mod === 'eah' && S.eahStep === 'resolve') draw({ silent: true });
+    });
+  }
+
+  function uploadEahFiles(files, onDone) {
+    if (!files || !files.length) { if (onDone) onDone(); return; }
     var arr = Array.prototype.slice.call(files);
     var orig = window.location.origin;
     if (!orig || orig === 'null' || orig.indexOf('http') !== 0) {
       toast('Abra https://spx.shopee.com.br logado.');
+      if (onDone) onDone();
       return;
     }
     S.er = '';
     var draftRef = S.eahFiles;
+    var pendingReads = arr.length;
+    var finishRead = function () {
+      pendingReads--;
+      if (pendingReads <= 0 && onDone) onDone();
+    };
     arr.forEach(function (f, i) {
       var fname = f.name || ('foto_' + Date.now() + '_' + i + '.jpg');
+      var ftype = f.type || 'image/jpeg';
       var uid = 'ef_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
       var prev = '';
       try {
-        if (f.type && f.type.indexOf('image/') === 0 && window.URL && URL.createObjectURL) {
+        if (ftype.indexOf('image/') === 0 && window.URL && URL.createObjectURL) {
           prev = URL.createObjectURL(f);
         }
       } catch (_) {}
@@ -3173,39 +3285,32 @@
         url: '',
         preview: prev,
         status: 'uploading',
-        error: ''
+        error: '',
+        _blob: null
       };
       draftRef.push(entry);
 
-      var fd = new FormData();
-      fd.append('file', f, fname);
-      fetch(orig + '/ticketcenter-api/escalation_ticket/attachment/upload', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'accept': 'application/json, text/plain, */*' },
-        body: fd
-      }).then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      }).then(function (j) {
-        if (!j || j.retcode !== 0 || !j.data || !j.data.url) {
-          throw new Error((j && j.message) || ('Erro upload ' + (j && j.retcode)));
-        }
-        if (S.eahFiles !== draftRef || draftRef.indexOf(entry) < 0) return;
-        entry.file_name = j.data.file_name || fname;
-        entry.url = j.data.url;
-        entry.status = 'done';
-        entry.error = '';
-        syncEahUploadState();
-        if (S.mod === 'eah' && S.eahStep === 'resolve') draw({ silent: true });
-      }).catch(function (e) {
-        if (S.eahFiles !== draftRef || draftRef.indexOf(entry) < 0) return;
-        entry.status = 'error';
-        entry.error = e && e.message ? e.message : 'Falha no upload';
-        toast('Erro ao subir ' + fname + ': ' + entry.error);
-        syncEahUploadState();
-        if (S.mod === 'eah' && S.eahStep === 'resolve') draw({ silent: true });
-      });
+      var startUploadWithBlob = function (blob) {
+        entry._blob = blob;
+        sendEahEntry(entry, blob, draftRef, 0);
+      };
+
+      if (f.arrayBuffer) {
+        f.arrayBuffer().then(function (buf) {
+          var b = new Blob([buf], { type: ftype });
+          if (!entry.preview && ftype.indexOf('image/') === 0 && window.URL && URL.createObjectURL) {
+            try { entry.preview = URL.createObjectURL(b); } catch (_) {}
+          }
+          startUploadWithBlob(b);
+          finishRead();
+        }).catch(function () {
+          startUploadWithBlob(f);
+          finishRead();
+        });
+      } else {
+        startUploadWithBlob(f);
+        finishRead();
+      }
     });
     syncEahUploadState();
     draw({ silent: true });
@@ -3665,12 +3770,14 @@
                 : '<span style="font-size:10.5px;font-weight:600;color:#047857;">Pronto</span>');
             var rowBd = fSt === 'error' ? '#FECACA' : (fSt === 'uploading' ? '#FDE68A' : '#E5E7EB');
             var rowBg = fSt === 'error' ? '#FEF2F2' : (fSt === 'uploading' ? '#FFFBEB' : '#F9FAFB');
+            var viewSrc = f.preview || f.url || '';
             h += '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:' + rowBg + ';border:1px solid ' + rowBd + ';border-radius:6px;">'
-              + (f.preview ? '<img src="' + esc(f.preview) + '" alt="" style="width:42px;height:42px;object-fit:cover;border-radius:4px;border:1px solid #E5E7EB;flex-shrink:0;' + (fSt === 'uploading' ? 'opacity:.7;' : '') + '">' : '<div style="width:42px;height:42px;border-radius:4px;background:#EAECEF;color:#6B7280;font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;">ARQ</div>')
-              + '<div style="flex:1;min-width:0;">'
+              + (viewSrc ? '<img src="' + esc(viewSrc) + '" data-eah-viewf="' + fi + '" alt="" style="width:42px;height:42px;object-fit:cover;border-radius:4px;border:1px solid #E5E7EB;flex-shrink:0;cursor:pointer;' + (fSt === 'uploading' ? 'opacity:.7;' : '') + '">' : '<div style="width:42px;height:42px;border-radius:4px;background:#EAECEF;color:#6B7280;font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;">ARQ</div>')
+              + '<div data-eah-viewf="' + fi + '" style="flex:1;min-width:0;' + (viewSrc ? 'cursor:pointer;' : '') + '">'
               + '<div style="font-size:12px;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(f.file_name) + '</div>'
               + '<div>' + stLbl + '</div>'
               + '</div>'
+              + (fSt === 'error' && f._blob ? '<button type="button" data-eah-retryf="' + fi + '" aria-label="Tentar novamente" style="border:1px solid #FCA5A5;background:#FFFFFF;color:#B91C1C;padding:0 8px;height:28px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;flex-shrink:0;">Reenviar</button>' : '')
               + '<button type="button" data-eah-rmf="' + fi + '" aria-label="Remover anexo" style="border:1px solid #E5E7EB;background:#FFFFFF;color:#6B7280;width:28px;height:28px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;flex-shrink:0;">&#10005;</button>'
               + '</div>';
           });
@@ -4035,7 +4142,11 @@
       e.onclick = function () { pickEahReason(e.getAttribute('data-eah-r')); };
     });
     root.querySelectorAll('[data-eah-act]').forEach(function (e) {
-      e.onclick = function () { actEah(e.getAttribute('data-eah-act')); };
+      e.onclick = function () {
+        var act = e.getAttribute('data-eah-act');
+        if (act === 'cancel') openEahCancelConfirm();
+        else actEah(act);
+      };
     });
     var eahCmtEl = root.querySelector('#sxeahcmt');
     if (eahCmtEl) {
@@ -4053,8 +4164,38 @@
     var eahFgal = root.querySelector('#sxeahfgal');
     on('sxeahbcam', function () { if (eahFcam) eahFcam.click(); });
     on('sxeahbgal', function () { if (eahFgal) eahFgal.click(); });
-    if (eahFcam) eahFcam.onchange = function (e) { if (e.target.files && e.target.files.length) uploadEahFiles(e.target.files); e.target.value = ''; };
-    if (eahFgal) eahFgal.onchange = function (e) { if (e.target.files && e.target.files.length) uploadEahFiles(e.target.files); e.target.value = ''; };
+    if (eahFcam) eahFcam.onchange = function (e) {
+      var inp = e.target;
+      if (inp.files && inp.files.length) uploadEahFiles(inp.files, function () { try { inp.value = ''; } catch (_) {} });
+      else try { inp.value = ''; } catch (_) {}
+    };
+    if (eahFgal) eahFgal.onchange = function (e) {
+      var inp = e.target;
+      if (inp.files && inp.files.length) uploadEahFiles(inp.files, function () { try { inp.value = ''; } catch (_) {} });
+      else try { inp.value = ''; } catch (_) {}
+    };
+    root.querySelectorAll('[data-eah-viewf]').forEach(function (e) {
+      e.onclick = function () {
+        var idx = parseInt(e.getAttribute('data-eah-viewf'), 10);
+        if (isNaN(idx) || idx < 0 || idx >= S.eahFiles.length) return;
+        var it = S.eahFiles[idx];
+        var src = it && (it.preview || it.url);
+        if (src) openEahPhotoPreview(src, it.file_name);
+      };
+    });
+    root.querySelectorAll('[data-eah-retryf]').forEach(function (e) {
+      e.onclick = function () {
+        var idx = parseInt(e.getAttribute('data-eah-retryf'), 10);
+        if (isNaN(idx) || idx < 0 || idx >= S.eahFiles.length) return;
+        var it = S.eahFiles[idx];
+        if (!it || !it._blob) return;
+        it.status = 'uploading';
+        it.error = '';
+        syncEahUploadState();
+        draw({ silent: true });
+        sendEahEntry(it, it._blob, S.eahFiles, 0);
+      };
+    });
     root.querySelectorAll('[data-eah-rmf]').forEach(function (e) {
       e.onclick = function () {
         var idx = parseInt(e.getAttribute('data-eah-rmf'), 10);
