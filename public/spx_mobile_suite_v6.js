@@ -25,6 +25,11 @@
     return m ? decodeURIComponent(m[1]) : '';
   }
 
+  var _apiInFlight = {};
+  var _apiCache = {};
+  var _apiCacheRe = /\/(order_info|order_detail|tracking|query_latest_eo|order\/history|fm_order|lm_order|search_order|package_info)/i;
+  var API_CACHE_TTL = 30000;
+
   function api(u, opt) {
     opt = opt || {};
     var fullUrl = String(u || '');
@@ -35,14 +40,26 @@
       }
       fullUrl = orig + fullUrl;
     }
+    var method = String(opt.method || 'GET').toUpperCase();
+    var isGet = method === 'GET' && !opt.body;
+    var canCache = isGet && !opt.noCache && _apiCacheRe.test(fullUrl);
+    if (canCache) {
+      var hit = _apiCache[fullUrl];
+      if (hit && (Date.now() - hit.ts) < API_CACHE_TTL) {
+        return Promise.resolve(hit.data);
+      }
+    }
+    if (isGet && _apiInFlight[fullUrl]) {
+      return _apiInFlight[fullUrl];
+    }
     var hdr = {
       'accept': 'application/json,text/plain,*/*',
       'app': 'FMS Portal',
       'x-csrftoken': ck('csrftoken') || ck('CSRF_TOKEN') || ''
     };
     if (opt.body) hdr['content-type'] = 'application/json;charset=UTF-8';
-    return fetch(fullUrl, {
-      method: opt.method || 'GET',
+    var p = fetch(fullUrl, {
+      method: method,
       credentials: 'include',
       headers: hdr,
       body: opt.body ? JSON.stringify(opt.body) : undefined
@@ -51,8 +68,15 @@
       return r.json();
     }).then(function (j) {
       if (j.retcode !== 0) throw new Error(j.message || ('Error ' + j.retcode));
+      if (canCache) {
+        _apiCache[fullUrl] = { ts: Date.now(), data: j.data };
+      }
       return j.data;
+    }).finally(function () {
+      if (isGet && _apiInFlight[fullUrl] === p) delete _apiInFlight[fullUrl];
     });
+    if (isGet) _apiInFlight[fullUrl] = p;
+    return p;
   }
 
   function p2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -4455,7 +4479,8 @@
       if (!S._vtOpsMap) S._vtOpsMap = {};
       if (!S._vtRevalOpsMap) S._vtRevalOpsMap = {};
       if (!S._vtOpsBusy) S._vtOpsBusy = {};
-      if (!S._vtOpsMap[reqTid] && !S._vtOpsBusy[reqTid] && rTot > rs.length) {
+      var needAllOps = !!(S.rFltOpen || (S.rQ && String(S.rQ).trim()) || S.rOp || S.rRevalOp);
+      if (needAllOps && !S._vtOpsMap[reqTid] && !S._vtOpsBusy[reqTid] && rTot > rs.length) {
         loadVtOps(reqTid, rTot);
       }
       if (silent && sig === S._auditSig) { updateSyncBadge(); return; }
