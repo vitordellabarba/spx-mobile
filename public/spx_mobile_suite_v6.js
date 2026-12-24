@@ -4470,14 +4470,14 @@
   function loadVtOps(reqTid, total) {
     S._vtOpsBusy[reqTid] = true;
     var pageSize = 50;
-    var totalPages = Math.min(25, Math.ceil((total || 0) / pageSize));
+    var totalPages = Math.min(15, Math.ceil((total || 0) / pageSize));
     var tidEnc = encodeURIComponent(reqTid);
     var ops = {}, revOps = {}, seen = {}, allRows = [];
     var pages = [];
     for (var p = 1; p <= totalPages; p++) pages.push(p);
     function nextBatch(idx) {
       if (idx >= pages.length) return Promise.resolve();
-      var batch = pages.slice(idx, idx + 4);
+      var batch = pages.slice(idx, idx + 1);
       return Promise.all(batch.map(function (pg) {
         return api('/api/in-station/lmhub/audit/target/list?page_no=' + pg + '&count=' + pageSize + '&task_id=' + tidEnc)
           .then(function (dp) { return (dp && dp.list) || []; })
@@ -4491,7 +4491,10 @@
             if (r.revalidation_operator) revOps[r.revalidation_operator] = true;
           });
         });
-        return nextBatch(idx + 4);
+        if (idx + 1 >= pages.length) return Promise.resolve();
+        return new Promise(function (res) { setTimeout(res, 400); }).then(function () {
+          return nextBatch(idx + 1);
+        });
       });
     }
     nextBatch(0).then(function () {
@@ -4956,7 +4959,7 @@
   document.body.appendChild(root);
   if (window.__sxTm) { clearInterval(window.__sxTm); window.__sxTm = null; }
   if (window.__sxVisCleanup) { window.__sxVisCleanup(); window.__sxVisCleanup = null; }
-  window.__sxTm = setInterval(auditPollTick, 10000);
+  window.__sxTm = setInterval(auditPollTick, 30000);
   var onVis = function () { if (!document.hidden && S.mod === 'audit') auditPollTick(); };
   document.addEventListener('visibilitychange', onVis);
   window.__sxVisCleanup = function () { document.removeEventListener('visibilitychange', onVis); };
