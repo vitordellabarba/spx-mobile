@@ -1779,7 +1779,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.24</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.25</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -3159,7 +3159,7 @@
       var mf = Array.isArray(d.mandatory_fields) ? d.mandatory_fields : [];
       S.eahReqComment = mf.length ? (mf.indexOf(1) >= 0) : true;
       S.eahReqAttach = d.attachments_required !== false && (!mf.length || mf.indexOf(2) >= 0);
-      if (S.mod === 'eah' && S.eahStep === 'resolve') draw({ silent: true });
+      if (S.mod === 'eah' && S.eahStep === 'resolve') patchEahUploadUI();
     }).catch(function () {});
   }
 
@@ -3171,6 +3171,150 @@
     S.eahUploadCount = active;
     S.eahUploading = active > 0;
     S.eahUploadProg = active > 0 ? ('Enviando ' + active + (active === 1 ? ' foto...' : ' fotos...')) : '';
+  }
+
+  function eahCanSubmitTicket() {
+    var readyCount = (S.eahFiles || []).filter(function (f) { return f && f.url && f.status !== 'uploading' && f.status !== 'error'; }).length;
+    return S.eahUploadCount === 0 && (!S.eahReqComment || String(S.eahComment || '').trim().length > 0) && (!S.eahReqAttach || readyCount > 0);
+  }
+
+  function renderEahFilesHtml() {
+    var files = S.eahFiles || [];
+    if (!files.length) {
+      return '<div style="font-size:11.5px;color:#6B7280;padding:8px 10px;background:#F9FAFB;border:1px dashed #D1D5DB;border-radius:6px;text-align:center;">Tire uma foto ou selecione da galeria (jpg, png, pdf...)</div>';
+    }
+    var out = '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:4px;">';
+    files.forEach(function (f, fi) {
+      var fSt = f.status || 'done';
+      var stLbl = fSt === 'uploading'
+        ? '<span style="font-size:10.5px;font-weight:600;color:#B45309;">' + esc(f._statusText || 'Enviando...') + '</span>'
+        : (fSt === 'error'
+          ? '<span style="font-size:10.5px;font-weight:600;color:#B91C1C;">Erro: ' + esc(f.error || 'falha') + '</span>'
+          : '<span style="font-size:10.5px;font-weight:600;color:#047857;">Pronto</span>');
+      var rowBd = fSt === 'error' ? '#FECACA' : (fSt === 'uploading' ? '#FDE68A' : '#E5E7EB');
+      var rowBg = fSt === 'error' ? '#FEF2F2' : (fSt === 'uploading' ? '#FFFBEB' : '#F9FAFB');
+      var viewSrc = f.preview || f.url || '';
+      out += '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:' + rowBg + ';border:1px solid ' + rowBd + ';border-radius:6px;">'
+        + (viewSrc ? '<img src="' + esc(viewSrc) + '" data-eah-viewf="' + fi + '" alt="" style="width:42px;height:42px;object-fit:cover;border-radius:4px;border:1px solid #E5E7EB;flex-shrink:0;cursor:pointer;' + (fSt === 'uploading' ? 'opacity:.7;' : '') + '">' : '<div style="width:42px;height:42px;border-radius:4px;background:#EAECEF;color:#6B7280;font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;">ARQ</div>')
+        + '<div data-eah-viewf="' + fi + '" style="flex:1;min-width:0;' + (viewSrc ? 'cursor:pointer;' : '') + '">'
+        + '<div style="font-size:12px;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(f.file_name) + '</div>'
+        + '<div>' + stLbl + '</div>'
+        + '</div>'
+        + (fSt === 'error' && f._blob ? '<button type="button" data-eah-retryf="' + fi + '" aria-label="Tentar novamente" style="border:1px solid #FCA5A5;background:#FFFFFF;color:#B91C1C;padding:0 8px;height:28px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;flex-shrink:0;">Reenviar</button>' : '')
+        + '<button type="button" data-eah-rmf="' + fi + '" aria-label="Remover anexo" style="border:1px solid #E5E7EB;background:#FFFFFF;color:#6B7280;width:28px;height:28px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;flex-shrink:0;">&#10005;</button>'
+        + '</div>';
+    });
+    out += '</div>';
+    return out;
+  }
+
+  function bindEahFileActions(scopeEl) {
+    var box = scopeEl || root;
+    if (!box) return;
+    box.querySelectorAll('[data-eah-viewf]').forEach(function (e) {
+      e.onclick = function () {
+        var idx = parseInt(e.getAttribute('data-eah-viewf'), 10);
+        if (isNaN(idx) || idx < 0 || idx >= S.eahFiles.length) return;
+        var it = S.eahFiles[idx];
+        var src = it && (it.preview || it.url);
+        if (src) openEahPhotoPreview(src, it.file_name);
+      };
+    });
+    box.querySelectorAll('[data-eah-retryf]').forEach(function (e) {
+      e.onclick = function () {
+        var idx = parseInt(e.getAttribute('data-eah-retryf'), 10);
+        if (isNaN(idx) || idx < 0 || idx >= S.eahFiles.length) return;
+        var it = S.eahFiles[idx];
+        if (!it || !it._blob) return;
+        it.status = 'uploading';
+        it._statusText = 'Reenviando...';
+        it.error = '';
+        syncEahUploadState();
+        patchEahUploadUI();
+        sendEahEntry(it, it._blob, S.eahFiles, 0);
+      };
+    });
+    box.querySelectorAll('[data-eah-rmf]').forEach(function (e) {
+      e.onclick = function () {
+        var idx = parseInt(e.getAttribute('data-eah-rmf'), 10);
+        if (isNaN(idx) || idx < 0 || idx >= S.eahFiles.length) return;
+        var rem = S.eahFiles.splice(idx, 1)[0];
+        if (rem && rem.preview && window.URL && URL.revokeObjectURL) {
+          try { URL.revokeObjectURL(rem.preview); } catch (_) {}
+        }
+        syncEahUploadState();
+        patchEahUploadUI();
+      };
+    });
+  }
+
+  function patchEahUploadUI() {
+    if (S.mod !== 'eah' || S.eahStep !== 'resolve') return;
+    var cmtLbl = root.querySelector('#sxeah-cmt-lbl');
+    var fmeta = root.querySelector('#sxeah-fmeta');
+    var flist = root.querySelector('#sxeah-flist');
+    var subBtn = root.querySelector('#sxeahsub');
+    if (!fmeta || !flist) {
+      // Fallback apenas se a secao ainda nao estiver montada no DOM
+      draw({ silent: true });
+      return;
+    }
+    var readyCount = (S.eahFiles || []).filter(function (f) { return f && f.url && f.status !== 'uploading' && f.status !== 'error'; }).length;
+    if (cmtLbl) {
+      cmtLbl.innerHTML = (S.eahReqComment ? '<span style="color:#D92D20;">*</span> ' : '') + 'Comentário (Remark)';
+    }
+    fmeta.innerHTML = '<span style="font-size:12px;font-weight:600;color:#374151;">' + (S.eahReqAttach ? '<span style="color:#D92D20;">*</span> ' : '') + 'Fotos / Anexos (' + readyCount + (S.eahUploadCount > 0 ? (' + ' + S.eahUploadCount + ' enviando') : '') + ')</span>'
+      + (S.eahUploadCount > 0 ? '<span style="font-size:11.5px;font-weight:600;color:#E03E23;">' + esc(S.eahUploadProg || 'Enviando...') + '</span>' : '');
+    flist.innerHTML = renderEahFilesHtml();
+    bindEahFileActions(flist);
+    if (subBtn) {
+      subBtn.style.opacity = eahCanSubmitTicket() ? '1' : '.48';
+    }
+  }
+
+  function needsEahLeaveConfirm() {
+    return S.mod === 'eah' && S.eahStep === 'resolve' && !!S.eahEo && !S.eahEo.isRealDone;
+  }
+
+  function confirmLeaveEah(onConfirm, nextLabel) {
+    if (!needsEahLeaveConfirm()) {
+      if (onConfirm) onConfirm();
+      return;
+    }
+    var old = document.getElementById('sxeah-leave-modal');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var eo = S.eahEo || {};
+    var filesCount = (S.eahFiles || []).length;
+    var hasCmt = !!String(S.eahComment || '').trim();
+    var details = [];
+    if (S.eahUploadCount > 0) details.push(S.eahUploadCount + (S.eahUploadCount === 1 ? ' foto ainda sendo enviada' : ' fotos ainda sendo enviadas'));
+    else if (filesCount > 0) details.push(filesCount + (filesCount === 1 ? ' foto anexada' : ' fotos anexadas'));
+    if (hasCmt) details.push('o comentário digitado');
+    var warnHtml = details.length
+      ? ('Você tem <b>' + esc(details.join(' e ')) + '</b> nesta tratativa. Se sair agora, esse progresso será perdido.')
+      : ('Você está em uma tratativa aberta do pacote <b>' + esc(eo.shipment_id || '') + '</b>. Deseja realmente sair e bipar outro BR?');
+    var m = document.createElement('div');
+    m.id = 'sxeah-leave-modal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+    var card = document.createElement('div');
+    card.style.cssText = 'width:100%;max-width:340px;background:#FFFFFF;border-radius:12px;padding:18px 16px 14px;box-shadow:0 16px 40px rgba(0,0,0,.22);';
+    card.innerHTML = '<div style="font-size:16px;font-weight:700;color:#111827;margin-bottom:6px;">Sair desta tratativa?</div>'
+      + '<div style="font-size:13px;color:#4B5563;line-height:1.45;margin-bottom:14px;">'
+      + warnHtml
+      + (nextLabel ? ('<div style="margin-top:8px;font-size:12px;color:#6B7280;">Próximo BR: <b>' + esc(nextLabel) + '</b></div>') : '')
+      + '</div>'
+      + '<div style="display:flex;gap:8px;">'
+      + '<button type="button" id="sxeah-lm-stay" style="flex:1;min-height:42px;border:1px solid #D1D5DB;background:#FFFFFF;color:#374151;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">Continuar aqui</button>'
+      + '<button type="button" id="sxeah-lm-go" style="flex:1;min-height:42px;border:0;background:#CF1322;color:#FFFFFF;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">Sair e trocar BR</button>'
+      + '</div>';
+    m.appendChild(card);
+    var closeFn = function () { if (m.parentNode) m.parentNode.removeChild(m); };
+    m.onclick = function (ev) { if (ev.target === m) closeFn(); };
+    document.body.appendChild(m);
+    var stayBtn = card.querySelector('#sxeah-lm-stay');
+    var goBtn = card.querySelector('#sxeah-lm-go');
+    if (stayBtn) stayBtn.onclick = closeFn;
+    if (goBtn) goBtn.onclick = function () { closeFn(); if (onConfirm) onConfirm(); };
   }
 
   function openEahPhotoPreview(src, name) {
@@ -3235,20 +3379,133 @@
     if (btnYes) btnYes.onclick = function () { closeFn(); actEah('cancel'); };
   }
 
+  function makeEahUniqueName(rawName, idx, isJpeg) {
+    var base = String(rawName || '').trim();
+    var ts = Date.now();
+    var low = base.toLowerCase();
+    if (!base || low === 'image.jpg' || low === 'image.jpeg' || low === 'image.png' || low === 'image.heic' || low === 'blob') {
+      return 'eah_' + ts + '_' + idx + '.jpg';
+    }
+    if (isJpeg && /\.(heic|heif|webp|bmp|tif|tiff)$/i.test(base)) {
+      return base.replace(/\.[^.]+$/, '.jpg');
+    }
+    if (isJpeg && base.indexOf('.') < 0) return base + '.jpg';
+    return base;
+  }
+
+  function prepareEahImageBlob(f, idx) {
+    var rawName = f.name || '';
+    var ftype = String(f.type || '').toLowerCase();
+    var isHeic = ftype.indexOf('heic') >= 0 || ftype.indexOf('heif') >= 0 || /\.(heic|heif)$/i.test(rawName);
+    var isImg = ftype.indexOf('image/') === 0 || isHeic || /\.(jpe?g|png|webp|gif)$/i.test(rawName);
+    var shouldCompress = isImg && (isHeic || (f.size || 0) > 1258291);
+
+    function readRaw() {
+      if (f.arrayBuffer) {
+        return f.arrayBuffer().then(function (buf) {
+          var mime = ftype || (isImg ? 'image/jpeg' : 'application/octet-stream');
+          return { blob: new Blob([buf], { type: mime }), name: makeEahUniqueName(rawName, idx, false) };
+        }).catch(function () {
+          return { blob: f, name: makeEahUniqueName(rawName, idx, false) };
+        });
+      }
+      return Promise.resolve({ blob: f, name: makeEahUniqueName(rawName, idx, false) });
+    }
+
+    if (!shouldCompress || typeof document === 'undefined' || !window.URL || !URL.createObjectURL) {
+      return readRaw();
+    }
+
+    return new Promise(function (resolve) {
+      var tmpUrl = '';
+      var done = false;
+      var finish = function (res) {
+        if (done) return;
+        done = true;
+        if (tmpUrl) { try { URL.revokeObjectURL(tmpUrl); } catch (_) {} }
+        resolve(res);
+      };
+      var t = setTimeout(function () { readRaw().then(finish); }, 6000);
+      try {
+        tmpUrl = URL.createObjectURL(f);
+        var img = new Image();
+        img.onload = function () {
+          clearTimeout(t);
+          try {
+            var w = img.naturalWidth || img.width || 0;
+            var h = img.naturalHeight || img.height || 0;
+            var maxDim = 1600;
+            if (w > maxDim || h > maxDim) {
+              var ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.max(1, Math.round(w * ratio));
+              h = Math.max(1, Math.round(h * ratio));
+            }
+            if (!w || !h) { readRaw().then(finish); return; }
+            var cv = document.createElement('canvas');
+            cv.width = w;
+            cv.height = h;
+            var ctx = cv.getContext('2d');
+            if (!ctx) { readRaw().then(finish); return; }
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            if (cv.toBlob) {
+              cv.toBlob(function (b) {
+                if (b && b.size > 0) finish({ blob: b, name: makeEahUniqueName(rawName, idx, true) });
+                else readRaw().then(finish);
+              }, 'image/jpeg', 0.82);
+            } else {
+              readRaw().then(finish);
+            }
+          } catch (_) {
+            readRaw().then(finish);
+          }
+        };
+        img.onerror = function () {
+          clearTimeout(t);
+          readRaw().then(finish);
+        };
+        img.src = tmpUrl;
+      } catch (_) {
+        clearTimeout(t);
+        readRaw().then(finish);
+      }
+    });
+  }
+
   function sendEahEntry(entry, blob, draftRef, attempt) {
     var orig = window.location.origin;
-    var fname = entry.file_name || ('foto_' + Date.now() + '.jpg');
+    var fname = entry.file_name || ('eah_' + Date.now() + '.jpg');
+    var att = attempt || 0;
+    var maxRetries = 2;
     var fd = new FormData();
-    fd.append('file', blob, fname);
-    fetch(orig + '/ticketcenter-api/escalation_ticket/attachment/upload', {
+    try {
+      if (typeof File === 'function') {
+        var fileObj = new File([blob], fname, { type: blob.type || 'image/jpeg' });
+        fd.append('file', fileObj, fname);
+      } else {
+        fd.append('file', blob, fname);
+      }
+    } catch (_) {
+      fd.append('file', blob, fname);
+    }
+
+    var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 25000) : null;
+
+    var fetchOpts = {
       method: 'POST',
       credentials: 'include',
       headers: { 'accept': 'application/json, text/plain, */*' },
       body: fd
-    }).then(function (r) {
+    };
+    if (ctrl) fetchOpts.signal = ctrl.signal;
+
+    fetch(orig + '/ticketcenter-api/escalation_ticket/attachment/upload', fetchOpts).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (j) {
+      if (timer) clearTimeout(timer);
       if (!j || j.retcode !== 0 || !j.data || !j.data.url) {
         throw new Error((j && j.message) || ('Erro upload ' + (j && j.retcode)));
       }
@@ -3256,24 +3513,30 @@
       entry.file_name = j.data.file_name || fname;
       entry.url = j.data.url;
       entry.status = 'done';
+      entry._statusText = '';
       entry.error = '';
       entry._blob = null;
       syncEahUploadState();
-      if (S.mod === 'eah' && S.eahStep === 'resolve') draw({ silent: true });
+      patchEahUploadUI();
     }).catch(function (e) {
+      if (timer) clearTimeout(timer);
       if (S.eahFiles !== draftRef || draftRef.indexOf(entry) < 0) return;
-      if ((attempt || 0) < 1) {
+      if (att < maxRetries) {
+        var delayMs = att === 0 ? 800 : 1600;
+        entry._statusText = 'Tentando novamente (' + (att + 2) + '/' + (maxRetries + 1) + ')...';
+        patchEahUploadUI();
         setTimeout(function () {
           if (S.eahFiles !== draftRef || draftRef.indexOf(entry) < 0) return;
-          sendEahEntry(entry, blob, draftRef, (attempt || 0) + 1);
-        }, 700);
+          sendEahEntry(entry, blob, draftRef, att + 1);
+        }, delayMs);
         return;
       }
       entry.status = 'error';
-      entry.error = e && e.message ? e.message : 'Falha no upload';
+      entry._statusText = '';
+      entry.error = (e && e.name === 'AbortError') ? 'Tempo esgotado' : (e && e.message ? e.message : 'Falha no upload');
       toast('Erro ao subir ' + fname + ': ' + entry.error);
       syncEahUploadState();
-      if (S.mod === 'eah' && S.eahStep === 'resolve') draw({ silent: true });
+      patchEahUploadUI();
     });
   }
 
@@ -3294,12 +3557,12 @@
       if (pendingReads <= 0 && onDone) onDone();
     };
     arr.forEach(function (f, i) {
-      var fname = f.name || ('foto_' + Date.now() + '_' + i + '.jpg');
-      var ftype = f.type || 'image/jpeg';
+      var fname = makeEahUniqueName(f.name || '', i, false);
+      var ftype = String(f.type || '').toLowerCase();
       var uid = 'ef_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
       var prev = '';
       try {
-        if (ftype.indexOf('image/') === 0 && window.URL && URL.createObjectURL) {
+        if ((ftype.indexOf('image/') === 0 || /\.(jpe?g|png|heic|heif|webp)$/i.test(fname)) && window.URL && URL.createObjectURL) {
           prev = URL.createObjectURL(f);
         }
       } catch (_) {}
@@ -3309,35 +3572,38 @@
         url: '',
         preview: prev,
         status: 'uploading',
+        _statusText: 'Preparando...',
         error: '',
         _blob: null
       };
       draftRef.push(entry);
 
-      var startUploadWithBlob = function (blob) {
-        entry._blob = blob;
-        sendEahEntry(entry, blob, draftRef, 0);
-      };
-
-      if (f.arrayBuffer) {
-        f.arrayBuffer().then(function (buf) {
-          var b = new Blob([buf], { type: ftype });
-          if (!entry.preview && ftype.indexOf('image/') === 0 && window.URL && URL.createObjectURL) {
-            try { entry.preview = URL.createObjectURL(b); } catch (_) {}
-          }
-          startUploadWithBlob(b);
-          finishRead();
-        }).catch(function () {
-          startUploadWithBlob(f);
-          finishRead();
-        });
-      } else {
-        startUploadWithBlob(f);
+      prepareEahImageBlob(f, i).then(function (prep) {
+        if (S.eahFiles !== draftRef || draftRef.indexOf(entry) < 0) { finishRead(); return; }
+        entry.file_name = prep.name || entry.file_name;
+        entry._blob = prep.blob;
+        entry._statusText = 'Enviando...';
+        if (prep.blob && prep.blob !== f && String(prep.blob.type || '').indexOf('image/') === 0 && window.URL && URL.createObjectURL) {
+          try {
+            var np = URL.createObjectURL(prep.blob);
+            if (entry.preview) { try { URL.revokeObjectURL(entry.preview); } catch (_) {} }
+            entry.preview = np;
+          } catch (_) {}
+        }
+        patchEahUploadUI();
+        sendEahEntry(entry, prep.blob, draftRef, 0);
         finishRead();
-      }
+      }).catch(function () {
+        if (S.eahFiles !== draftRef || draftRef.indexOf(entry) < 0) { finishRead(); return; }
+        entry._blob = f;
+        entry._statusText = 'Enviando...';
+        patchEahUploadUI();
+        sendEahEntry(entry, f, draftRef, 0);
+        finishRead();
+      });
     });
     syncEahUploadState();
-    draw({ silent: true });
+    patchEahUploadUI();
   }
 
   function scanEahBr(raw) {
@@ -3771,11 +4037,11 @@
 
       if (isTktAct && eo.can_action_fua !== false) {
         var readyCount = (S.eahFiles || []).filter(function (f) { return f && f.url && f.status !== 'uploading' && f.status !== 'error'; }).length;
-        var canSub = S.eahUploadCount === 0 && (!S.eahReqComment || String(S.eahComment || '').trim().length > 0) && (!S.eahReqAttach || readyCount > 0);
+        var canSub = eahCanSubmitTicket();
         h += '<div style="margin-top:12px;padding-top:10px;border-top:1px solid #EAECEF;">'
-          + '<label for="sxeahcmt" style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">' + (S.eahReqComment ? '<span style="color:#D92D20;">*</span> ' : '') + 'Comentário (Remark)</label>'
+          + '<label id="sxeah-cmt-lbl" for="sxeahcmt" style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">' + (S.eahReqComment ? '<span style="color:#D92D20;">*</span> ' : '') + 'Comentário (Remark)</label>'
           + '<textarea class="xin" id="sxeahcmt" rows="3" placeholder="Descreva a avaria (ex: LIQUIDO, embalagem rasgada, produto quebrado)..." style="margin:0 0 10px;width:100' + P + ';min-height:74px;font-size:16px;line-height:1.35;resize:vertical;font-family:inherit;">' + esc(S.eahComment || '') + '</textarea>'
-          + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">'
+          + '<div id="sxeah-fmeta" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">'
           + '<span style="font-size:12px;font-weight:600;color:#374151;">' + (S.eahReqAttach ? '<span style="color:#D92D20;">*</span> ' : '') + 'Fotos / Anexos (' + readyCount + (S.eahUploadCount > 0 ? (' + ' + S.eahUploadCount + ' enviando') : '') + ')</span>'
           + (S.eahUploadCount > 0 ? '<span style="font-size:11.5px;font-weight:600;color:#E03E23;">' + esc(S.eahUploadProg || 'Enviando...') + '</span>' : '')
           + '</div>'
@@ -3784,35 +4050,9 @@
           + '<button type="button" class="xb" id="sxeahbgal" style="min-height:40px;font-size:12.5px;">Galeria / Arquivos</button>'
           + '</div>'
           + '<input type="file" id="sxeahfcam" accept="image/*" capture="environment" style="display:none;">'
-          + '<input type="file" id="sxeahfgal" accept=".csv,.txt,.pdf,.xls,.xlsx,.zip,.html,.jpeg,.png,.jpg,image/*" multiple style="display:none;">';
-
-        if (S.eahFiles.length) {
-          h += '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:4px;">';
-          S.eahFiles.forEach(function (f, fi) {
-            var fSt = f.status || 'done';
-            var stLbl = fSt === 'uploading'
-              ? '<span style="font-size:10.5px;font-weight:600;color:#B45309;">Enviando...</span>'
-              : (fSt === 'error'
-                ? '<span style="font-size:10.5px;font-weight:600;color:#B91C1C;">Erro: ' + esc(f.error || 'falha') + '</span>'
-                : '<span style="font-size:10.5px;font-weight:600;color:#047857;">Pronto</span>');
-            var rowBd = fSt === 'error' ? '#FECACA' : (fSt === 'uploading' ? '#FDE68A' : '#E5E7EB');
-            var rowBg = fSt === 'error' ? '#FEF2F2' : (fSt === 'uploading' ? '#FFFBEB' : '#F9FAFB');
-            var viewSrc = f.preview || f.url || '';
-            h += '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:' + rowBg + ';border:1px solid ' + rowBd + ';border-radius:6px;">'
-              + (viewSrc ? '<img src="' + esc(viewSrc) + '" data-eah-viewf="' + fi + '" alt="" style="width:42px;height:42px;object-fit:cover;border-radius:4px;border:1px solid #E5E7EB;flex-shrink:0;cursor:pointer;' + (fSt === 'uploading' ? 'opacity:.7;' : '') + '">' : '<div style="width:42px;height:42px;border-radius:4px;background:#EAECEF;color:#6B7280;font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;">ARQ</div>')
-              + '<div data-eah-viewf="' + fi + '" style="flex:1;min-width:0;' + (viewSrc ? 'cursor:pointer;' : '') + '">'
-              + '<div style="font-size:12px;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(f.file_name) + '</div>'
-              + '<div>' + stLbl + '</div>'
-              + '</div>'
-              + (fSt === 'error' && f._blob ? '<button type="button" data-eah-retryf="' + fi + '" aria-label="Tentar novamente" style="border:1px solid #FCA5A5;background:#FFFFFF;color:#B91C1C;padding:0 8px;height:28px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;flex-shrink:0;">Reenviar</button>' : '')
-              + '<button type="button" data-eah-rmf="' + fi + '" aria-label="Remover anexo" style="border:1px solid #E5E7EB;background:#FFFFFF;color:#6B7280;width:28px;height:28px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;flex-shrink:0;">&#10005;</button>'
-              + '</div>';
-          });
-          h += '</div>';
-        } else {
-          h += '<div style="font-size:11.5px;color:#6B7280;padding:8px 10px;background:#F9FAFB;border:1px dashed #D1D5DB;border-radius:6px;text-align:center;">Tire uma foto ou selecione da galeria (jpg, png, pdf...)</div>';
-        }
-        h += '</div>';
+          + '<input type="file" id="sxeahfgal" accept=".csv,.txt,.pdf,.xls,.xlsx,.zip,.html,.jpeg,.png,.jpg,.heic,image/*" multiple style="display:none;">'
+          + '<div id="sxeah-flist">' + renderEahFilesHtml() + '</div>'
+          + '</div>';
 
         h += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">'
           + '<button class="xb xbo" id="sxeahsub" data-eah-act="resolve" style="width:100' + P + ';min-height:42px;font-size:14px;' + (!canSub ? 'opacity:.48;' : '') + '">Submit Ticket</button>'
@@ -3909,7 +4149,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.24');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.25');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -3923,15 +4163,15 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.24');
+      subHtml = esc('Pesquisa de Pacotes • v6.25');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.24');
+      subHtml = esc('Single Inbound & Resolve • v6.25');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.24');
+        : esc('Separação & Bipagem • v6.25');
     }
 
     var h = '';
@@ -4132,15 +4372,25 @@
     on('sxpath-tog', function () { S.brPathOpen = !S.brPathOpen; draw(); });
 
     // EAH
-    on('sxeahgo', function () { if (S.eahIn.trim()) scanEahBr(S.eahIn); });
+    on('sxeahgo', function () {
+      var nextBr = S.eahIn.trim().toUpperCase();
+      if (!nextBr) return;
+      confirmLeaveEah(function () { scanEahBr(nextBr); }, nextBr);
+    });
     on('sxeahclear', function () {
       S.eahIn = '';
       var el = root.querySelector('#sxeahbr'), cl = root.querySelector('#sxeahclear');
       if (el) { el.value = ''; el.focus(); }
       if (cl) cl.style.display = 'none';
     });
-    on('sxeahcam', function () { openCamera(function (c) { scanEahBr(c); }); });
-    on('sxeahreset', resetEahFlow);
+    on('sxeahcam', function () {
+      confirmLeaveEah(function () {
+        openCamera(function (c) { scanEahBr(c); });
+      }, '');
+    });
+    on('sxeahreset', function () {
+      confirmLeaveEah(resetEahFlow, '');
+    });
     on('sxeahclrlog', function () { S.eahLog = []; draw(); });
     on('sxeahconf', function () { if (S.eahSelRid) pickEahReason(S.eahSelRid); });
     var eahReqIn = root.querySelector('#sxeahreq');
@@ -4181,9 +4431,7 @@
         S.eahComment = e.target.value;
         var subBtn = root.querySelector('#sxeahsub');
         if (subBtn) {
-          var readyCnt = (S.eahFiles || []).filter(function (f) { return f && f.url && f.status !== 'uploading' && f.status !== 'error'; }).length;
-          var ok = S.eahUploadCount === 0 && (!S.eahReqComment || String(S.eahComment || '').trim().length > 0) && (!S.eahReqAttach || readyCnt > 0);
-          subBtn.style.opacity = ok ? '1' : '.48';
+          subBtn.style.opacity = eahCanSubmitTicket() ? '1' : '.48';
         }
       };
     }
@@ -4201,40 +4449,7 @@
       if (inp.files && inp.files.length) uploadEahFiles(inp.files, function () { try { inp.value = ''; } catch (_) {} });
       else try { inp.value = ''; } catch (_) {}
     };
-    root.querySelectorAll('[data-eah-viewf]').forEach(function (e) {
-      e.onclick = function () {
-        var idx = parseInt(e.getAttribute('data-eah-viewf'), 10);
-        if (isNaN(idx) || idx < 0 || idx >= S.eahFiles.length) return;
-        var it = S.eahFiles[idx];
-        var src = it && (it.preview || it.url);
-        if (src) openEahPhotoPreview(src, it.file_name);
-      };
-    });
-    root.querySelectorAll('[data-eah-retryf]').forEach(function (e) {
-      e.onclick = function () {
-        var idx = parseInt(e.getAttribute('data-eah-retryf'), 10);
-        if (isNaN(idx) || idx < 0 || idx >= S.eahFiles.length) return;
-        var it = S.eahFiles[idx];
-        if (!it || !it._blob) return;
-        it.status = 'uploading';
-        it.error = '';
-        syncEahUploadState();
-        draw({ silent: true });
-        sendEahEntry(it, it._blob, S.eahFiles, 0);
-      };
-    });
-    root.querySelectorAll('[data-eah-rmf]').forEach(function (e) {
-      e.onclick = function () {
-        var idx = parseInt(e.getAttribute('data-eah-rmf'), 10);
-        if (isNaN(idx) || idx < 0 || idx >= S.eahFiles.length) return;
-        var rem = S.eahFiles.splice(idx, 1)[0];
-        if (rem && rem.preview && window.URL && URL.revokeObjectURL) {
-          try { URL.revokeObjectURL(rem.preview); } catch (_) {}
-        }
-        syncEahUploadState();
-        draw({ silent: true });
-      };
-    });
+    bindEahFileActions(root.querySelector('#sxeah-flist'));
     root.querySelectorAll('[data-eaht]').forEach(function (e) {
       e.onclick = function () {
         S.eahTab = e.getAttribute('data-eaht');
@@ -4348,7 +4563,11 @@
       var prevOnIn = brEl.oninput;
       brEl.oninput = function (e) { if (prevOnIn) prevOnIn(e); brCl.style.display = e.target.value ? 'flex' : 'none'; };
     }
-    bindIn('sxeahbr', 'eahIn', function () { if (S.eahIn.trim()) scanEahBr(S.eahIn); }, false);
+    bindIn('sxeahbr', 'eahIn', function () {
+      var nextBr = S.eahIn.trim().toUpperCase();
+      if (!nextBr) return;
+      confirmLeaveEah(function () { scanEahBr(nextBr); }, nextBr);
+    }, false);
     var eahEl = root.querySelector('#sxeahbr'), eahCl = root.querySelector('#sxeahclear');
     if (eahEl && eahCl) {
       var prevEahIn = eahEl.oninput;
