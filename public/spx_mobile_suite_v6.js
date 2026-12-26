@@ -3516,6 +3516,7 @@
       });
       S.eahStep = 'resolve';
       S.sync = nowS();
+      triggerNativeHaptic('eah_inbound');
       toast(isEahTicketAction(S.eahEo) ? 'Motivo registrado! Anexe as fotos e envie o ticket.' : 'Inbound EHA registrado!');
       loadEahHistory();
     }).catch(function (e) {
@@ -3577,6 +3578,7 @@
         });
         S.eahStep = 'done';
         S.sync = nowS();
+        triggerNativeHaptic('eah_resolve');
         toast(isTicket ? ('Ticket enviado! ' + (eo.ticket_id || '')) : (actLabel + ' concluído!'));
         loadEahHistory();
       }).catch(function (e) {
@@ -3605,6 +3607,7 @@
         });
         S.eahStep = 'done';
         S.sync = nowS();
+        triggerNativeHaptic('eah_cancel');
         toast('Cancel ER concluído!');
         loadEahHistory();
       }).catch(function (e) {
@@ -4928,6 +4931,7 @@
     ]).then(function (a) {
       S.brInfo = a[1]; S.brTrack = a[2]; S.brTrade = a[3]; S.brEha = a[4]; S.brMeas = a[5]; S.brSla = a[6]; S.brSp = a[7]; S.brRec = a[8]; S.brEpooh = a[9];
       S.sync = nowS();
+      triggerNativeHaptic('lookup');
 
       // Resolve Cluster com a mesma cascata da extensao de volumosos
       resolveBrCluster(clean, S.brInfo, S.brTrade, S.brRec).then(function (cl) {
