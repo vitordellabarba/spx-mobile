@@ -4327,20 +4327,10 @@
         var m = btn.getAttribute('data-dmod');
         closeDrawer();
         if (m === S.mod) return;
-        if (m === 'home') {
-          if (S.mod === 'eah' && S.eahStep === 'resolve' && !S.eahEo.isRealDone) {
-            confirmLeaveEah(function () { S.mod = 'home'; render({ isNav: true }); });
-          } else { S.mod = 'home'; render({ isNav: true }); }
-        } else if (m === 'audit') {
-          S.mod = 'audit'; S.av = 't'; render({ isNav: true });
-          if (typeof loadTasks === 'function') loadTasks(true);
-        } else if (m === 'order') {
-          S.mod = 'order'; render({ isNav: true });
-        } else if (m === 'eah') {
-          S.mod = 'eah'; render({ isNav: true });
-        } else if (m === 'parcel') {
-          S.mod = 'parcel'; S.psView = 'tasks'; render({ isNav: true });
-          if (typeof loadParcelTasks === 'function') loadParcelTasks(true);
+        if (S.mod === 'eah' && S.eahStep === 'resolve' && !S.eahEo.isRealDone) {
+          confirmLeaveEah(function () { openMod(m); });
+        } else {
+          openMod(m);
         }
       };
     });
