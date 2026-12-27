@@ -609,7 +609,7 @@
     brIn: '', brId: '', brTab: 'flow',
     brInfo: null, brTrack: null, brTrade: null, brEha: null, brMeas: null, brSla: null, brSp: null, brRec: null, brEpooh: null,
     brSens: {}, brSkuNames: {}, brCluster: '', _stationClusterCache: {},
-    brRecent: [], brExp: {}, brAllExp: false, brRev: true, brPathOpen: false,
+    brRecent: [], brHistOpen: false, brExp: {}, brAllExp: false, brRev: true, brPathOpen: false,
     homeBr: '',
     // EAH
     eahBusy: false,
@@ -633,7 +633,6 @@
     eahHist: [],
     eahHistTotal: 0,
     eahTab: 'sim',
-    eahHistOpen: false,
     // Parcel Sweeper
     psView: 'tasks',
     psLd: false,
@@ -1796,6 +1795,37 @@
     return h;
   }
 
+  function renderBrHistBox(inHome) {
+    if (!S.brRecent.length) return '';
+    var h = '<div style="margin-top:' + (inHome ? '10px' : '0') + ';margin-bottom:' + (inHome ? '0' : '10px') + ';border:1px solid #EAECEF;border-radius:6px;background:#FFFFFF;overflow:hidden;">'
+      + '<button type="button" id="sxbrhist-tog" style="width:100' + P + ';border:none;background:#FFFFFF;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-family:inherit;text-align:left;">'
+      + '<div style="display:flex;align-items:center;gap:8px;min-width:0;">'
+      + '<span style="font-size:12.5px;font-weight:700;color:#111827;">Histórico de busca</span>'
+      + '<span class="xg gnt" style="font-size:10.5px;">' + S.brRecent.length + '</span>'
+      + '</div>'
+      + '<span style="font-size:12px;font-weight:600;color:#E03E23;flex-shrink:0;">' + (S.brHistOpen ? 'Recolher &#9652;' : 'Expandir &#9662;') + '</span>'
+      + '</button>';
+    if (S.brHistOpen) {
+      h += '<div style="border-top:1px solid #EAECEF;background:#F9FAFB;animation:sxDrop 180ms ease both;">';
+      S.brRecent.forEach(function (b, idx) {
+        var isCur = S.brId === b;
+        h += '<div data-brr="' + esc(b) + '" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;cursor:pointer;background:' + (isCur ? '#FFF5F2' : '#FFFFFF') + ';' + (idx > 0 ? 'border-top:1px solid #F0F0F0;' : '') + '">'
+          + '<div style="display:flex;align-items:center;gap:8px;min-width:0;">'
+          + '<span style="font-family:monospace;font-size:13px;font-weight:700;color:' + (isCur ? '#D63319' : '#111827') + ';">' + esc(b) + '</span>'
+          + (isCur ? '<span class="xg gpr" style="font-size:10px;">Atual</span>' : '')
+          + '</div>'
+          + '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">'
+          + '<button type="button" class="xcp" data-cp="' + esc(b) + '" title="Copiar BR" aria-label="Copiar BR" style="padding:3px 6px;">' + svgCopy + '</button>'
+          + '<span style="font-size:11.5px;font-weight:600;color:#E03E23;">Abrir &#9656;</span>'
+          + '</div>'
+          + '</div>';
+      });
+      h += '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+
   function renderHome() {
     var stLabel = (S.stationCode ? '[' + S.stationCode + '] ' : '') + (S.stationName || 'LM Hub');
     var auditSub = (S.av === 'd' && S.r) ? ('Aberto: ' + S.r.target_id) : ((S.av === 'r' && S.t) ? ('Aberto: ' + S.t.validation_task_id) : '');
@@ -1822,11 +1852,7 @@
       + '<button class="xb xbo" id="sxhomego">Buscar</button>'
       + '</div>';
 
-    if (S.brRecent.length) {
-      h += '<div class="xps" style="margin-top:10px;margin-bottom:0;">';
-      S.brRecent.forEach(function (b) { h += '<div class="xp" data-brr="' + esc(b) + '">' + esc(b) + '</div>'; });
-      h += '</div>';
-    }
+    h += renderBrHistBox(true);
     h += '</div>';
 
     h += '<div class="xhome-grid">'
@@ -2641,11 +2667,7 @@
       + '<button class="xb" id="sxbrcam" aria-label="Câmera">' + svgCam + '</button>'
       + '<button class="xb xbo" id="sxbrgo">Buscar</button></div>';
 
-    if (S.brRecent.length) {
-      h += '<div class="xps">';
-      S.brRecent.forEach(function (b) { h += '<div class="xp ' + (S.brId === b ? 'on' : '') + '" data-brr="' + esc(b) + '">' + esc(b) + '</div>'; });
-      h += '</div>';
-    }
+    h += renderBrHistBox(false);
     if (!S.brId && !S.ld) {
       return h + '<div class="xc" style="text-align:center;padding:24px;color:#8C8C8C;">Digite ou escaneie qualquer <b>BR</b> para consultar Status, Última Movimentação, Caminho, SKU e OnHolds LM.</div>';
     }
@@ -4141,67 +4163,55 @@
         + '</div></div>';
     }
 
-    // 3. Secao inferior - Historico (expansível sob demanda em lista compacta)
-    var totalSpxHist = S.eahHistTotal || S.eahHist.length;
-    h += '<div class="xc" style="padding:0;overflow:hidden;margin-top:4px;">'
-      + '<button type="button" id="sxeahhist-tog" style="width:100' + P + ';border:none;background:#FFFFFF;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-family:inherit;text-align:left;">'
-      + '<div style="display:flex;align-items:center;gap:8px;min-width:0;">'
-      + '<span style="font-size:13px;font-weight:700;color:#111827;">Histórico</span>'
-      + '<span class="xg gnt" style="font-size:10.5px;">Sessão ' + S.eahLog.length + ' &bull; SPX ' + totalSpxHist + '</span>'
-      + '</div>'
-      + '<span style="font-size:12px;font-weight:600;color:#E03E23;flex-shrink:0;">' + (S.eahHistOpen ? 'Recolher &#9652;' : 'Expandir &#9662;') + '</span>'
-      + '</button>';
+    // 3. Secao inferior - Historico
+    h += '<div class="xsg" style="margin-top:4px;">'
+      + '<div class="xsgb ' + (S.eahTab === 'sim' ? 'on' : '') + '" data-eaht="sim">Sessão (' + S.eahLog.length + ')</div>'
+      + '<div class="xsgb ' + (S.eahTab === 'spx' ? 'on' : '') + '" data-eaht="spx">Histórico SPX (' + (S.eahHistTotal || S.eahHist.length) + ')</div>'
+      + '</div>';
 
-    if (S.eahHistOpen) {
-      h += '<div style="border-top:1px solid #EAECEF;padding:10px 12px 12px;background:#F9FAFB;animation:sxDrop 180ms ease both;">'
-        + '<div class="xsg" style="margin:0 0 8px 0;">'
-        + '<div class="xsgb ' + (S.eahTab === 'sim' ? 'on' : '') + '" data-eaht="sim">Sessão (' + S.eahLog.length + ')</div>'
-        + '<div class="xsgb ' + (S.eahTab === 'spx' ? 'on' : '') + '" data-eaht="spx">Histórico SPX (' + totalSpxHist + ')</div>'
-        + '</div>';
-
-      if (S.eahTab === 'sim') {
-        if (S.eahLog.length) {
-          h += '<div class="xlist">';
-          S.eahLog.forEach(function (it) {
-            h += '<div class="xrow" style="cursor:default;display:block;padding:9px 11px;">'
-              + '<div class="xrw" style="margin-bottom:3px;">'
-              + '<span class="xbr-id" data-cp="' + esc(it.br) + '" title="Toque para copiar BR" style="font-size:12.5px;">' + esc(it.br) + ' ' + svgCopy + '</span>'
-              + '<div style="display:flex;gap:6px;align-items:center;"><span class="xg g' + it.tone + '">' + esc(it.status) + '</span>'
-              + '<button class="xlink" data-br="' + esc(it.br) + '" style="font-size:11.5px;">Order Tracking</button></div>'
-              + '</div>'
-              + '<div class="xmt" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>' + esc(it.op) + '</b> &bull; ' + esc(it.reason) + ' &bull; ' + esc(it.ts) + '</div>'
-              + '</div>';
-          });
-          h += '</div>'
-            + '<button class="xb" id="sxeahclrlog" style="width:100' + P + ';margin-top:8px;min-height:34px;font-size:12px;">Limpar histórico da sessão</button>';
-        } else {
-          h += '<div style="text-align:center;color:#8C8C8C;padding:14px 8px;font-size:12px;">Nenhuma ação realizada nesta sessão.</div>';
-        }
+    if (S.eahTab === 'sim') {
+      if (S.eahLog.length) {
+        h += '<button class="xb" id="sxeahclrlog" style="width:100' + P + ';margin-bottom:8px;">Limpar histórico da sessão</button>';
+        h += '<div class="xlist">';
+        S.eahLog.forEach(function (it) {
+          h += '<div class="xrow" style="cursor:default;display:block;">'
+            + '<div class="xrw">'
+            + '<span class="xbr-id" data-cp="' + esc(it.br) + '" title="Toque para copiar BR">' + esc(it.br) + ' ' + svgCopy + '</span>'
+            + '<div style="display:flex;gap:8px;align-items:center;"><span class="xg g' + it.tone + '">' + esc(it.status) + '</span>'
+            + '<button class="xlink" data-br="' + esc(it.br) + '">Order Tracking</button></div>'
+            + '</div>'
+            + '<div class="xmt"><b>' + esc(it.op) + '</b> &bull; ' + esc(it.ts) + '</div>'
+            + '<div class="xmt">Motivo: ' + esc(it.reason) + ' (' + esc(it.eo_id) + ')</div>'
+            + '</div>';
+        });
+        h += '</div>';
       } else {
-        if (!S.eahHist.length) {
-          h += '<div style="text-align:center;color:#8C8C8C;padding:14px 8px;font-size:12px;">Nenhum histórico recente carregado do SPX.</div>';
-        } else {
-          h += '<div class="xlist">';
-          S.eahHist.forEach(function (it) {
-            var stStr = String(it.exception_order_status_string || '');
-            var stLow = stStr.toLowerCase();
-            var tn = stLow.indexOf('resolv') >= 0 ? 'ok' : (stLow.indexOf('cancel') >= 0 ? 'er' : 'wn');
-            var rDesc = (it.reason && (it.reason.local_lang || it.reason.reason_desc)) || '-';
-            h += '<div class="xrow" style="cursor:default;display:block;padding:9px 11px;">'
-              + '<div class="xrw" style="margin-bottom:3px;">'
-              + '<span class="xbr-id" data-cp="' + esc(it.shipment_id) + '" title="Toque para copiar BR" style="font-size:12.5px;">' + esc(it.shipment_id) + ' ' + svgCopy + '</span>'
-              + '<div style="display:flex;gap:6px;align-items:center;"><span class="xg g' + tn + '">' + esc(stStr || '-') + '</span>'
-              + '<button class="xlink" data-br="' + esc(it.shipment_id) + '" style="font-size:11.5px;">Order Tracking</button></div>'
-              + '</div>'
-              + '<div class="xmt" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>' + esc(it.operation_string || '-') + ':</b> ' + esc(rDesc) + ' &bull; ' + esc(it.operator || '-') + ' &bull; ' + fdt(it.operator_time || it.ctime) + '</div>'
-              + '</div>';
-          });
-          h += '</div>';
-        }
+        h += '<div class="xc" style="text-align:center;color:#8C8C8C;padding:18px 12px;">Nenhuma ação realizada nesta sessão.</div>';
       }
-      h += '</div>';
+    } else {
+      if (!S.eahHist.length) {
+        h += '<div class="xc" style="text-align:center;color:#8C8C8C;padding:18px 12px;">Nenhum histórico recente carregado do SPX.</div>';
+      } else {
+        h += '<div class="xlist">';
+        S.eahHist.forEach(function (it) {
+          var stStr = String(it.exception_order_status_string || '');
+          var stLow = stStr.toLowerCase();
+          var tn = stLow.indexOf('resolv') >= 0 ? 'ok' : (stLow.indexOf('cancel') >= 0 ? 'er' : 'wn');
+          var rDesc = (it.reason && (it.reason.local_lang || it.reason.reason_desc)) || '-';
+          h += '<div class="xrow" style="cursor:default;display:block;">'
+            + '<div class="xrw">'
+            + '<span class="xbr-id" data-cp="' + esc(it.shipment_id) + '" title="Toque para copiar BR">' + esc(it.shipment_id) + ' ' + svgCopy + '</span>'
+            + '<div style="display:flex;gap:8px;align-items:center;"><span class="xg g' + tn + '">' + esc(stStr || '-') + '</span>'
+            + '<button class="xlink" data-br="' + esc(it.shipment_id) + '">Order Tracking</button></div>'
+            + '</div>'
+            + '<div class="xmt">EO: <b>' + esc(it.exception_order_id || '-') + '</b> &bull; ' + fdt(it.operator_time || it.ctime) + '</div>'
+            + '<div class="xmt"><b>' + esc(it.operation_string || '-') + ':</b> ' + esc(rDesc) + '</div>'
+            + '<div class="xmt">Op: ' + esc(it.operator || '-') + '</div>'
+            + '</div>';
+        });
+        h += '</div>';
+      }
     }
-    h += '</div>';
     return h;
   }
 
@@ -4672,9 +4682,8 @@
       else try { inp.value = ''; } catch (_) {}
     };
     bindEahFileActions(root.querySelector('#sxeah-flist'));
-    on('sxeahhist-tog', function () {
-      S.eahHistOpen = !S.eahHistOpen;
-      if (S.eahHistOpen && S.eahTab === 'spx' && !S.eahHist.length) loadEahHistory();
+    on('sxbrhist-tog', function () {
+      S.brHistOpen = !S.brHistOpen;
       draw();
     });
     root.querySelectorAll('[data-eaht]').forEach(function (e) {
