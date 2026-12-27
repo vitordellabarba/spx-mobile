@@ -2859,28 +2859,155 @@
     return '<div class="xkv-row"><span class="xkv-k">' + esc(k) + '</span><span class="xkv-v">' + vHtml + '</span></div>';
   }
 
-  function lhRenderLocBox(el, data) {
-    if (!el) return;
-    var locs = (data && data.location_list) || [];
-    if (!locs.length) {
-      el.innerHTML = '<div style="font-size:12px;color:#858C97;padding:4px 0;">Sem atualização de GPS registrada para esta LT.</div>';
-      return;
+  function lhOsmEmbedUrl(pts, focusPt) {
+    var minLat, maxLat, minLng, maxLng;
+    if (focusPt) {
+      var pad = 0.04;
+      minLat = focusPt.lat - pad; maxLat = focusPt.lat + pad;
+      minLng = focusPt.lng - pad; maxLng = focusPt.lng + pad;
+    } else {
+      minLat = pts[0].lat; maxLat = pts[0].lat;
+      minLng = pts[0].lng; maxLng = pts[0].lng;
+      pts.forEach(function (p) {
+        if (p.lat < minLat) minLat = p.lat;
+        if (p.lat > maxLat) maxLat = p.lat;
+        if (p.lng < minLng) minLng = p.lng;
+        if (p.lng > maxLng) maxLng = p.lng;
+      });
+      var dLat = Math.max(0.08, (maxLat - minLat) * 0.25);
+      var dLng = Math.max(0.08, (maxLng - minLng) * 0.25);
+      minLat -= dLat; maxLat += dLat; minLng -= dLng; maxLng += dLng;
     }
-    var last = locs[locs.length - 1] || locs[0] || {};
-    var lat = last.lat != null ? last.lat : last.latitude;
-    var lng = last.lng != null ? last.lng : (last.lon != null ? last.lon : last.longitude);
-    var ts = last.update_time || last.ctime || last.time || last.gps_time || 0;
-    var addr = last.address || last.location || '';
-    var coordStr = (lat != null && lng != null && (Number(lat) !== 0 || Number(lng) !== 0))
-      ? (Number(lat).toFixed(5) + ', ' + Number(lng).toFixed(5))
-      : '';
-    var mapUrl = coordStr ? ('https://maps.google.com/?q=' + encodeURIComponent(lat + ',' + lng)) : '';
+    var mPt = focusPt || pts[0];
+    return 'https://www.openstreetmap.org/export/embed.html?bbox='
+      + minLng.toFixed(5) + ',' + minLat.toFixed(5) + ',' + maxLng.toFixed(5) + ',' + maxLat.toFixed(5)
+      + '&layer=mapnik&marker=' + mPt.lat.toFixed(5) + ',' + mPt.lng.toFixed(5);
+  }
+
+  function lhExtractMapPoints(data) {
+    var gpsPt = null;
+    var locs = (data && data.location_list) || [];
+    if (locs.length) {
+      var last = locs[locs.length - 1] || locs[0] || {};
+      var glat = Number(last.lat != null ? last.lat : last.latitude);
+      var glng = Number(last.lng != null ? last.lng : (last.lon != null ? last.lon : last.longitude));
+      if (!isNaN(glat) && !isNaN(glng) && (glat !== 0 || glng !== 0)) {
+        gpsPt = {
+          key: 'gps',
+          label: 'Último GPS',
+          name: last.address || last.location || (glat.toFixed(5) + ', ' + glng.toFixed(5)),
+          lat: glat,
+          lng: glng,
+          ts: last.update_time || last.ctime || last.time || last.gps_time || 0
+        };
+      }
+    }
+    var stations = [];
+    ((data && data.trip_station) || []).slice().sort(function (a, b) {
+      return Number(a.sequence_number || 0) - Number(b.sequence_number || 0);
+    }).forEach(function (st, idx) {
+      var slat = Number(st.lat);
+      var slng = Number(st.lng);
+      if (!isNaN(slat) && !isNaN(slng) && (slat !== 0 || slng !== 0)) {
+        stations.push({
+          key: 'st' + idx,
+          label: idx === 0 ? 'Origem' : (idx === ((data.trip_station || []).length - 1) ? 'Destino' : ('Parada ' + (idx + 1))),
+          name: st.station_name || ('Station ' + (st.station_id || '')),
+          lat: slat,
+          lng: slng
+        });
+      }
+    });
+    return { gps: gpsPt, stations: stations, all: (gpsPt ? [gpsPt] : []).concat(stations) };
+  }
+
+  function openLhMapModal(trip, data) {
+    var mp = lhExtractMapPoints(data);
+    if (!mp.all.length) { toast('Sem coordenadas disponíveis para o mapa'); return; }
+    var old = root.querySelector('#sxlh-map-modal');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+
+    var lt = String((trip && trip.trip_number) || 'LineHaul');
+    var initFocus = mp.gps || (mp.stations.length === 1 ? mp.stations[0] : null);
+    var gmapsUrl = mp.gps
+      ? ('https://maps.google.com/?q=' + encodeURIComponent(mp.gps.lat + ',' + mp.gps.lng))
+      : (mp.stations.length >= 2
+        ? ('https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(mp.stations[0].lat + ',' + mp.stations[0].lng) + '&destination=' + encodeURIComponent(mp.stations[mp.stations.length - 1].lat + ',' + mp.stations[mp.stations.length - 1].lng))
+        : ('https://maps.google.com/?q=' + encodeURIComponent(mp.all[0].lat + ',' + mp.all[0].lng)));
+
+    var chips = [];
+    if (mp.stations.length >= 2) chips.push({ key: 'route', label: 'Rota completa', pt: null });
+    if (mp.gps) chips.push({ key: 'gps', label: 'Último GPS', pt: mp.gps });
+    mp.stations.forEach(function (st) { chips.push({ key: st.key, label: st.label, pt: st }); });
+    var activeKey = initFocus ? initFocus.key : 'route';
+
+    var m = document.createElement('div');
+    m.id = 'sxlh-map-modal';
+    m.className = 'xlh-mwrap';
+    m.innerHTML = '<div class="xlh-mbox" role="dialog" aria-modal="true" aria-label="Mapa da LT ' + esc(lt) + '">'
+      + '<div class="xlh-mhd">'
+      + '<div style="min-width:0;flex:1;">'
+      + '<div style="font-size:14.5px;font-weight:700;color:#111827;font-family:monospace;">Mapa &bull; ' + esc(lt) + '</div>'
+      + '<div style="font-size:11.5px;color:#6B7280;margin-top:2px;">' + (mp.gps ? 'Posição GPS disponível' : 'Sem sinal GPS no momento &bull; Exibindo estações da rota') + '</div>'
+      + '</div>'
+      + '<button type="button" class="xb" id="sxlh-map-cls" style="min-height:32px;padding:4px 10px;font-size:12px;flex-shrink:0;">Fechar</button>'
+      + '</div>'
+      + '<div class="xlh-mbd" style="padding:10px;">'
+      + '<div style="width:100' + P + ';height:310px;border:1px solid #DCDFE6;border-radius:6px;overflow:hidden;background:#EAECEF;">'
+      + '<iframe id="sxlh-map-ifr" src="' + esc(lhOsmEmbedUrl(mp.all, initFocus)) + '" style="width:100' + P + ';height:100' + P + ';border:0;" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>'
+      + '</div>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">'
+      + chips.map(function (c) {
+        return '<button type="button" class="xp' + (c.key === activeKey ? ' on' : '') + '" data-lhmp="' + esc(c.key) + '">' + esc(c.label) + '</button>';
+      }).join('')
+      + '</div>'
+      + '<div class="xc" style="margin-top:8px;margin-bottom:0;padding:8px 10px;">'
+      + (mp.gps ? lhKvRow('Último GPS', esc(mp.gps.name) + (mp.gps.ts ? (' <span class="cmut">(' + esc(fdt(mp.gps.ts)) + ')</span>') : '')) : '')
+      + mp.stations.map(function (st) { return lhKvRow(st.label, esc(st.name)); }).join('')
+      + '</div>'
+      + '<a href="' + esc(gmapsUrl) + '" target="_blank" rel="noopener noreferrer" class="xb xbo" style="width:100' + P + ';margin-top:8px;text-decoration:none;min-height:38px;">Abrir no Google Maps</a>'
+      + '</div></div>';
+
+    root.appendChild(m);
+    var closeFn = function () { if (m.parentNode) m.parentNode.removeChild(m); };
+    m.onclick = function (ev) { if (ev.target === m) closeFn(); };
+    var clsBtn = m.querySelector('#sxlh-map-cls');
+    if (clsBtn) clsBtn.onclick = closeFn;
+    var ifr = m.querySelector('#sxlh-map-ifr');
+    m.querySelectorAll('[data-lhmp]').forEach(function (btn) {
+      btn.onclick = function () {
+        var k = btn.getAttribute('data-lhmp');
+        var ch = chips.find(function (x) { return x.key === k; });
+        if (!ch || !ifr) return;
+        ifr.src = lhOsmEmbedUrl(mp.all, ch.pt);
+        m.querySelectorAll('[data-lhmp]').forEach(function (b) {
+          if (b.getAttribute('data-lhmp') === k) b.classList.add('on');
+          else b.classList.remove('on');
+        });
+      };
+    });
+  }
+
+  function lhRenderLocBox(el, data, trip) {
+    if (!el) return;
+    var mp = lhExtractMapPoints(data);
     var lhHtml = '';
-    if (addr) lhHtml += lhKvRow('Endereço', esc(addr));
-    if (coordStr) lhHtml += lhKvRow('Coordenadas', '<a href="' + esc(mapUrl) + '" target="_blank" rel="noopener noreferrer" style="color:#1D6FE2;text-decoration:none;">' + esc(coordStr) + '</a>');
-    if (ts) lhHtml += lhKvRow('Último sinal', esc(fdt(ts)));
-    if (!lhHtml) lhHtml = '<div style="font-size:12px;color:#858C97;padding:4px 0;">Sem atualização de GPS registrada para esta LT.</div>';
+    if (mp.gps) {
+      var mapUrl = 'https://maps.google.com/?q=' + encodeURIComponent(mp.gps.lat + ',' + mp.gps.lng);
+      lhHtml += lhKvRow('Coordenadas', '<a href="' + esc(mapUrl) + '" target="_blank" rel="noopener noreferrer" style="color:#1D6FE2;text-decoration:none;">' + esc(mp.gps.lat.toFixed(5) + ', ' + mp.gps.lng.toFixed(5)) + '</a>');
+      if (mp.gps.name && mp.gps.name !== (mp.gps.lat.toFixed(5) + ', ' + mp.gps.lng.toFixed(5))) {
+        lhHtml += lhKvRow('Local', esc(mp.gps.name));
+      }
+      if (mp.gps.ts) lhHtml += lhKvRow('Último sinal', esc(fdt(mp.gps.ts)));
+    } else {
+      lhHtml += '<div style="font-size:12px;color:#858C97;padding:4px 0;">Sem atualização de GPS registrada para esta LT.</div>';
+    }
+    if (mp.all.length) {
+      lhHtml += '<button type="button" class="xb" id="sxlh-open-map" style="width:100' + P + ';margin-top:8px;min-height:36px;font-size:12.5px;">Ver no mapa</button>';
+    }
     el.innerHTML = lhHtml;
+    var mapBtn = el.querySelector('#sxlh-open-map');
+    if (mapBtn) mapBtn.onclick = function () { openLhMapModal(trip, data); };
   }
 
   function openLhDetailModal(trip) {
@@ -3044,12 +3171,12 @@
       var locBox = m.querySelector('#sxlh-loc-box');
       var cached = S._lhLocCache[trip.id];
       if (cached && (Date.now() - cached.ts) < 60000) {
-        lhRenderLocBox(locBox, cached.data);
+        lhRenderLocBox(locBox, cached.data, trip);
       } else {
         api('/api/admin/transportation/trip/location?trip_id=' + encodeURIComponent(trip.id))
           .then(function (data) {
             S._lhLocCache[trip.id] = { ts: Date.now(), data: data };
-            if (m.parentNode) lhRenderLocBox(locBox, data);
+            if (m.parentNode) lhRenderLocBox(locBox, data, trip);
           }).catch(function () {
             if (m.parentNode && locBox) locBox.innerHTML = '<div style="font-size:12px;color:#858C97;padding:4px 0;">Sem atualização de GPS disponível.</div>';
           });
@@ -3069,7 +3196,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.35</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.36</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5499,7 +5626,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.35');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.36');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5513,18 +5640,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.35');
+      subHtml = esc('Pesquisa de Pacotes • v6.36');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.35');
+      subHtml = esc('Single Inbound & Resolve • v6.36');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.35');
+        : esc('Separação & Bipagem • v6.36');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.35');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.36');
     }
 
     var h = '';
@@ -5629,7 +5756,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.35</span>'
+      + '<span>SPX Mobile v6.36</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
