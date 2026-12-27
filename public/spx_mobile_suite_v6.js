@@ -2977,6 +2977,45 @@
     return { gps: gpsPt, stations: stations, all: (gpsPt ? [gpsPt] : []).concat(stations) };
   }
 
+  function lhBuildLeafletSrcdoc(mp) {
+    var payload = JSON.stringify(mp).replace(/</g, '\\u003c');
+    return '<!DOCTYPE html><html><head><meta charset="utf-8">'
+      + '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">'
+      + '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">'
+      + '<style>html,body,#map{margin:0;padding:0;width:100' + P + ';height:100' + P + ';background:#EAECEF;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}'
+      + '.leaflet-control-attribution{font-size:9px!important;padding:1px 4px!important;}</style></head>'
+      + '<body><div id="map"></div>'
+      + '<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"><\/script>'
+      + '<script>'
+      + 'var MP=' + payload + ';'
+      + 'var map=L.map("map",{zoomControl:true,attributionControl:true});'
+      + 'L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"&copy; OSM"}).addTo(map);'
+      + 'var bounds=[];'
+      + 'function dot(lat,lng,bg,bd,sz,lbl){var ic=L.divIcon({className:"",html:"<div style=\'width:"+sz+"px;height:"+sz+"px;border-radius:50' + P + ';background:"+bg+";border:2.5px solid "+bd+";box-shadow:0 1px 4px rgba(0,0,0,.35);\'></div>",iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});return L.marker([lat,lng],{icon:ic}).addTo(map).bindTooltip(lbl,{direction:"top",offset:[0,-8]});}'
+      + 'var st=MP.stations||[];'
+      + 'var orig=st.length?st[0]:null;'
+      + 'var dest=st.length>=2?st[st.length-1]:null;'
+      + 'st.forEach(function(p,i){bounds.push([p.lat,p.lng]);var isDest=(i===st.length-1&&st.length>=2);dot(p.lat,p.lng,isDest?"#E03E23":"#6B7280","#FFFFFF",isDest?15:11,p.label+": "+p.name);});'
+      + 'if(MP.gps){bounds.push([MP.gps.lat,MP.gps.lng]);dot(MP.gps.lat,MP.gps.lng,"#1D6FE2","#FFFFFF",15,"Driver: "+MP.gps.name);}'
+      + 'function fitAll(){if(bounds.length>=2)map.fitBounds(bounds,{padding:[32,32]});else if(bounds.length===1)map.setView(bounds[0],13);}'
+      + 'fitAll();'
+      + 'var activeStart=MP.gps||orig;'
+      + 'var activeEnd=dest;'
+      + 'var routeLayer=null;'
+      + 'if(MP.gps&&orig){L.polyline([[orig.lat,orig.lng],[MP.gps.lat,MP.gps.lng]],{color:"#9CA3AF",weight:2.5,dashArray:"5,6",opacity:.85}).addTo(map);}'
+      + 'if(activeStart&&activeEnd){'
+      + 'routeLayer=L.polyline([[activeStart.lat,activeStart.lng],[activeEnd.lat,activeEnd.lng]],{color:MP.gps?"#1D6FE2":"#E03E23",weight:3.5,dashArray:"6,6",opacity:.85}).addTo(map);'
+      + 'fetch("https://router.project-osrm.org/route/v1/driving/"+activeStart.lng+","+activeStart.lat+";"+activeEnd.lng+","+activeEnd.lat+"?overview=full&geometries=geojson")'
+      + '.then(function(r){return r.json();}).then(function(j){'
+      + 'if(j&&j.routes&&j.routes[0]&&j.routes[0].geometry&&j.routes[0].geometry.coordinates){'
+      + 'var coords=j.routes[0].geometry.coordinates.map(function(c){return[c[1],c[0]];});'
+      + 'if(routeLayer)map.removeLayer(routeLayer);'
+      + 'routeLayer=L.polyline(coords,{color:MP.gps?"#1D6FE2":"#E03E23",weight:4,opacity:.92}).addTo(map);'
+      + '}}).catch(function(){});}'
+      + 'window.addEventListener("message",function(ev){var d=ev.data;if(!d||d.type!=="lh-focus")return;if(d.pt){map.setView([d.pt.lat,d.pt.lng],13,{animate:true});}else{fitAll();}});'
+      + '<\/script></body></html>';
+  }
+
   function openLhMapModal(trip, data) {
     var mp = lhExtractMapPoints(data);
     if (!mp.all.length) { toast('Sem coordenadas disponíveis para o mapa'); return; }
@@ -2984,18 +3023,20 @@
     if (old && old.parentNode) old.parentNode.removeChild(old);
 
     var lt = String((trip && trip.trip_number) || 'LineHaul');
-    var initFocus = mp.gps || (mp.stations.length === 1 ? mp.stations[0] : null);
-    var gmapsUrl = mp.gps
-      ? ('https://maps.google.com/?q=' + encodeURIComponent(mp.gps.lat + ',' + mp.gps.lng))
-      : (mp.stations.length >= 2
-        ? ('https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(mp.stations[0].lat + ',' + mp.stations[0].lng) + '&destination=' + encodeURIComponent(mp.stations[mp.stations.length - 1].lat + ',' + mp.stations[mp.stations.length - 1].lng))
-        : ('https://maps.google.com/?q=' + encodeURIComponent(mp.all[0].lat + ',' + mp.all[0].lng)));
+    var destSt = mp.stations.length >= 2 ? mp.stations[mp.stations.length - 1] : null;
+    var gmapsUrl = (mp.gps && destSt)
+      ? ('https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(mp.gps.lat + ',' + mp.gps.lng) + '&destination=' + encodeURIComponent(destSt.lat + ',' + destSt.lng))
+      : (mp.gps
+        ? ('https://maps.google.com/?q=' + encodeURIComponent(mp.gps.lat + ',' + mp.gps.lng))
+        : (mp.stations.length >= 2
+          ? ('https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(mp.stations[0].lat + ',' + mp.stations[0].lng) + '&destination=' + encodeURIComponent(destSt.lat + ',' + destSt.lng))
+          : ('https://maps.google.com/?q=' + encodeURIComponent(mp.all[0].lat + ',' + mp.all[0].lng))));
 
     var chips = [];
-    if (mp.stations.length >= 2) chips.push({ key: 'route', label: 'Rota completa', pt: null });
+    if (mp.all.length >= 2) chips.push({ key: 'route', label: 'Rota completa', pt: null });
     if (mp.gps) chips.push({ key: 'gps', label: 'Último GPS', pt: mp.gps });
     mp.stations.forEach(function (st) { chips.push({ key: st.key, label: st.label, pt: st }); });
-    var activeKey = initFocus ? initFocus.key : 'route';
+    var activeKey = mp.all.length >= 2 ? 'route' : mp.all[0].key;
 
     var m = document.createElement('div');
     m.id = 'sxlh-map-modal';
@@ -3004,13 +3045,13 @@
       + '<div class="xlh-mhd">'
       + '<div style="min-width:0;flex:1;">'
       + '<div style="font-size:14.5px;font-weight:700;color:#111827;font-family:monospace;">Mapa &bull; ' + esc(lt) + '</div>'
-      + '<div style="font-size:11.5px;color:#6B7280;margin-top:2px;">' + (mp.gps ? 'Posição GPS disponível' : 'Sem sinal GPS no momento &bull; Exibindo estações da rota') + '</div>'
+      + '<div style="font-size:11.5px;color:#6B7280;margin-top:2px;">' + (mp.gps ? 'Rota do driver até o destino' : 'Sem sinal GPS no momento &bull; Rota entre estações') + '</div>'
       + '</div>'
       + '<button type="button" class="xb" id="sxlh-map-cls" style="min-height:32px;padding:4px 10px;font-size:12px;flex-shrink:0;">Fechar</button>'
       + '</div>'
       + '<div class="xlh-mbd" style="padding:10px;">'
-      + '<div style="width:100' + P + ';height:310px;border:1px solid #DCDFE6;border-radius:6px;overflow:hidden;background:#EAECEF;">'
-      + '<iframe id="sxlh-map-ifr" src="' + esc(lhOsmEmbedUrl(mp.all, initFocus)) + '" style="width:100' + P + ';height:100' + P + ';border:0;" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>'
+      + '<div style="width:100' + P + ';height:320px;border:1px solid #DCDFE6;border-radius:6px;overflow:hidden;background:#EAECEF;">'
+      + '<iframe id="sxlh-map-ifr" style="width:100' + P + ';height:100' + P + ';border:0;" sandbox="allow-scripts allow-same-origin"></iframe>'
       + '</div>'
       + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">'
       + chips.map(function (c) {
@@ -3025,17 +3066,18 @@
       + '</div></div>';
 
     root.appendChild(m);
+    var ifr = m.querySelector('#sxlh-map-ifr');
+    if (ifr) ifr.srcdoc = lhBuildLeafletSrcdoc(mp);
     var closeFn = function () { if (m.parentNode) m.parentNode.removeChild(m); };
     m.onclick = function (ev) { if (ev.target === m) closeFn(); };
     var clsBtn = m.querySelector('#sxlh-map-cls');
     if (clsBtn) clsBtn.onclick = closeFn;
-    var ifr = m.querySelector('#sxlh-map-ifr');
     m.querySelectorAll('[data-lhmp]').forEach(function (btn) {
       btn.onclick = function () {
         var k = btn.getAttribute('data-lhmp');
         var ch = chips.find(function (x) { return x.key === k; });
-        if (!ch || !ifr) return;
-        ifr.src = lhOsmEmbedUrl(mp.all, ch.pt);
+        if (!ch || !ifr || !ifr.contentWindow) return;
+        ifr.contentWindow.postMessage({ type: 'lh-focus', pt: ch.pt }, '*');
         m.querySelectorAll('[data-lhmp]').forEach(function (b) {
           if (b.getAttribute('data-lhmp') === k) b.classList.add('on');
           else b.classList.remove('on');
@@ -3252,7 +3294,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.37</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.38</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5682,7 +5724,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.37');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.38');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5696,18 +5738,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.37');
+      subHtml = esc('Pesquisa de Pacotes • v6.38');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.37');
+      subHtml = esc('Single Inbound & Resolve • v6.38');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.37');
+        : esc('Separação & Bipagem • v6.38');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.37');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.38');
     }
 
     var h = '';
@@ -5812,7 +5854,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.37</span>'
+      + '<span>SPX Mobile v6.38</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
