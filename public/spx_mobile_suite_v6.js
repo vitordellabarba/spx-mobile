@@ -601,6 +601,12 @@
     + '.xlh-mhd{background:#FFFFFF;border-bottom:1px solid #EAECEF;padding:11px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-shrink:0;}'
     + '.xlh-mbd{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px;}'
     + '.xlh-stop{padding:9px 0;border-bottom:1px solid #EAECEF;}.xlh-stop:last-child{border-bottom:0;padding-bottom:2px;}.xlh-stop:first-child{padding-top:2px;}'
+    + '.xptr{position:fixed;top:calc(56px + env(safe-area-inset-top));left:0;right:0;height:44px;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;z-index:9;opacity:0;transform:translateY(-24px);transition:opacity 180ms ease,transform 220ms cubic-bezier(.16,1,.3,1);}'
+    + '.xptr.pulling{transition:none;}'
+    + '.xptr.loading{opacity:1;transform:translateY(0);}'
+    + '.xptr-whl{width:22px;height:22px;position:relative;display:inline-block;}'
+    + '.xptr.loading .xptr-whl{animation:sxSpin .85s steps(8,end) infinite;}'
+    + '.xptr-lbl{font-size:11.5px;font-weight:500;color:#6B7280;}'
     + '@media (prefers-reduced-motion:reduce){#spx-suite-v6 *{animation:none!important;transition:none!important;}}';
 
   var stEl = document.createElement('style');
@@ -3299,7 +3305,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.40</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.41</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5729,7 +5735,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.40');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.41');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5743,18 +5749,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.40');
+      subHtml = esc('Pesquisa de Pacotes • v6.41');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.40');
+      subHtml = esc('Single Inbound & Resolve • v6.41');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.40');
+        : esc('Separação & Bipagem • v6.41');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.40');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.41');
     }
 
     var h = '';
@@ -5779,11 +5785,8 @@
       var dir = (opts && opts.dir) ? opts.dir : 'push';
       var hCls = isNav ? (dir === 'pop' ? 'xh-pop' : 'xh-push') : '';
       hd.innerHTML = '<div class="xhl"><button class="xb" id="sxbk" aria-label="Voltar" style="padding:6px 8px;">' + svgBack + '</button>'
-        + '<button class="xb" id="sxmenu" aria-label="Menu" style="padding:6px 8px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>'
         + '<div class="' + hCls + '" style="min-width:0;"><div class="xt">' + esc(ttl) + '</div><div class="xs">' + subHtml + '</div></div></div>'
-        + '<div class="xa"><button class="xb" id="sxhomebtn" aria-label="Início">' + svgHome + '</button><button class="xb" id="sxrf" aria-label="Atualizar">' + svgRef + '</button>' + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar">' + svgCls + '</button>') + '</div>';
-      var menuBtn = hd.querySelector('#sxmenu');
-      if (menuBtn) menuBtn.onclick = openDrawer;
+        + '<div class="xa"><button class="xb" id="sxhomebtn" aria-label="Início">' + svgHome + '</button>' + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar">' + svgCls + '</button>') + '</div>';
     }
 
     var prevScroll = bd.scrollTop;
@@ -5859,7 +5862,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.40</span>'
+      + '<span>SPX Mobile v6.41</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
@@ -5950,6 +5953,98 @@
     window.addEventListener('mousemove', onMove);
     window.addEventListener('touchend', onEnd);
     window.addEventListener('mouseup', onEnd);
+  })();
+
+  var ptrEl = document.createElement('div');
+  ptrEl.className = 'xptr';
+  ptrEl.innerHTML = '<span class="xptr-whl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">'
+    + '<line x1="12" y1="2.5" x2="12" y2="6.5" opacity="1"/>'
+    + '<line x1="18.7" y1="5.3" x2="15.9" y2="8.1" opacity="0.88"/>'
+    + '<line x1="21.5" y1="12" x2="17.5" y2="12" opacity="0.76"/>'
+    + '<line x1="18.7" y1="18.7" x2="15.9" y2="15.9" opacity="0.64"/>'
+    + '<line x1="12" y1="21.5" x2="12" y2="17.5" opacity="0.52"/>'
+    + '<line x1="5.3" y1="18.7" x2="8.1" y2="15.9" opacity="0.40"/>'
+    + '<line x1="2.5" y1="12" x2="6.5" y2="12" opacity="0.28"/>'
+    + '<line x1="5.3" y1="5.3" x2="8.1" y2="8.1" opacity="0.18"/>'
+    + '</svg></span><span class="xptr-lbl" id="sxptr-lbl"></span>';
+  root.appendChild(ptrEl);
+
+  (function bindPullToRefresh() {
+    var pStartY = 0, pStartX = 0, pPull = 0, pActive = false, pLoading = false;
+    var THRESH = 52;
+    var lblEl = ptrEl.querySelector('#sxptr-lbl');
+    function resetPtr() {
+      pLoading = false;
+      pActive = false;
+      pPull = 0;
+      ptrEl.classList.remove('pulling', 'loading');
+      ptrEl.style.opacity = '';
+      ptrEl.style.transform = '';
+      var whl = ptrEl.querySelector('.xptr-whl');
+      if (whl) whl.style.transform = '';
+      if (lblEl) lblEl.textContent = '';
+      bd.style.transition = 'transform 220ms cubic-bezier(.16,1,.3,1)';
+      bd.style.transform = '';
+      setTimeout(function () { bd.style.transition = ''; }, 240);
+    }
+    bd.addEventListener('touchstart', function (e) {
+      if (pLoading || drwOpen || S.mod === 'home') return;
+      if (root.querySelector('.xlh-mwrap') || root.querySelector('.xcam-v2')) return;
+      if (bd.scrollTop > 2) return;
+      var pt = e.touches && e.touches[0];
+      if (!pt) return;
+      pStartY = pt.clientY;
+      pStartX = pt.clientX;
+      pPull = 0;
+      pActive = true;
+    }, { passive: true });
+    bd.addEventListener('touchmove', function (e) {
+      if (!pActive || pLoading) return;
+      var pt = e.touches && e.touches[0];
+      if (!pt) return;
+      var dy = pt.clientY - pStartY;
+      var dx = pt.clientX - pStartX;
+      if (dy <= 0 || bd.scrollTop > 2 || (Math.abs(dx) > Math.abs(dy) && dy < 16)) {
+        if (pPull > 0) resetPtr();
+        else pActive = false;
+        return;
+      }
+      pPull = Math.min(72, dy * 0.48);
+      var ratio = Math.min(1, pPull / THRESH);
+      ptrEl.classList.add('pulling');
+      ptrEl.style.opacity = ratio.toFixed(2);
+      ptrEl.style.transform = 'translateY(' + Math.round((ratio - 1) * 20) + 'px)';
+      var whl = ptrEl.querySelector('.xptr-whl');
+      if (whl) whl.style.transform = 'rotate(' + Math.round(ratio * 240) + 'deg)';
+      if (lblEl) lblEl.textContent = ratio >= 1 ? 'Solte para atualizar' : '';
+      bd.style.transition = 'none';
+      bd.style.transform = 'translateY(' + Math.round(pPull) + 'px)';
+    }, { passive: true });
+    bd.addEventListener('touchend', function () {
+      if (!pActive || pLoading) return;
+      pActive = false;
+      if (pPull >= THRESH) {
+        pLoading = true;
+        ptrEl.classList.remove('pulling');
+        ptrEl.classList.add('loading');
+        ptrEl.style.opacity = '1';
+        ptrEl.style.transform = 'translateY(0)';
+        var whl = ptrEl.querySelector('.xptr-whl');
+        if (whl) whl.style.transform = '';
+        if (lblEl) lblEl.textContent = 'Atualizando...';
+        bd.style.transition = 'transform 180ms cubic-bezier(.16,1,.3,1)';
+        bd.style.transform = 'translateY(46px)';
+        if (!triggerNativeHaptic('light')) {
+          try { if (navigator.vibrate) navigator.vibrate(25); } catch (_) {}
+        }
+        var done = false;
+        var finish = function () { if (done) return; done = true; resetPtr(); };
+        setTimeout(finish, 8000);
+        refCur(false, function () { setTimeout(finish, 260); });
+      } else {
+        resetPtr();
+      }
+    }, { passive: true });
   })();
 
   function showPrintModal(atId, url) {
