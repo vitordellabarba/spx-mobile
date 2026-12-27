@@ -2759,9 +2759,9 @@
 
     if (S.lhFltOpen) {
       h += '<div class="xflt">'
-        + '<div class="xflt-g">'
-        + '<div><label class="xfl-lbl" for="sxlhst">Data inicial</label><input type="date" class="xin" id="sxlhst" value="' + esc(S.lhStart) + '" style="margin:0;"></div>'
-        + '<div><label class="xfl-lbl" for="sxlhen">Data final</label><input type="date" class="xin" id="sxlhen" value="' + esc(S.lhEnd) + '" style="margin:0;"></div>'
+        + '<div class="xflt-g" style="grid-template-columns:1fr;gap:8px;margin-bottom:10px;">'
+        + '<div style="min-width:0;"><label class="xfl-lbl" for="sxlhst">Data inicial</label><input type="date" class="xin" id="sxlhst" value="' + esc(S.lhStart) + '" style="margin:0;width:100' + P + ';max-width:100' + P + ';min-width:0;display:block;-webkit-appearance:none;appearance:none;font-size:14px;padding:8px 10px;"></div>'
+        + '<div style="min-width:0;"><label class="xfl-lbl" for="sxlhen">Data final</label><input type="date" class="xin" id="sxlhen" value="' + esc(S.lhEnd) + '" style="margin:0;width:100' + P + ';max-width:100' + P + ';min-width:0;display:block;-webkit-appearance:none;appearance:none;font-size:14px;padding:8px 10px;"></div>'
         + '</div>'
         + '<div style="display:flex;gap:8px;justify-content:flex-end;">'
         + '<button type="button" class="xb" id="sxlhreset" style="min-height:34px;padding:4px 12px;font-size:12px;">Limpar</button>'
@@ -3069,7 +3069,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.34</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.35</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5499,7 +5499,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.34');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.35');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5513,18 +5513,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.34');
+      subHtml = esc('Pesquisa de Pacotes • v6.35');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.34');
+      subHtml = esc('Single Inbound & Resolve • v6.35');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.34');
+        : esc('Separação & Bipagem • v6.35');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.34');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.35');
     }
 
     var h = '';
@@ -5629,7 +5629,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.34</span>'
+      + '<span>SPX Mobile v6.35</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
