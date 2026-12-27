@@ -2198,7 +2198,7 @@
                   + '<div class="xrw" style="margin-top:8px;">'
                   + '<div style="display:flex;gap:6px;">'
                   + '<button type="button" class="xcp" data-aa-qr="' + esc(o.shipment_id) + '" style="font-weight:600;color:#111827;">QR</button>'
-                  + '<button type="button" class="xcp" data-br="' + esc(o.shipment_id) + '">Fluxograma</button>'
+                  + '<button type="button" class="xcp" data-br="' + esc(o.shipment_id) + '">Order Tracking</button>'
                   + '</div>'
                   + (isDone
                     ? '<span class="xmt cok" style="margin:0;font-weight:600;">Concluído</span>'
@@ -2868,7 +2868,7 @@
 
     // Abas
     h += '<div class="xsg">'
-      + '<div class="xsgb ' + (S.brTab === 'flow' ? 'on' : '') + '" data-brt="flow">Fluxograma (' + rawList.length + ')</div>'
+      + '<div class="xsgb ' + (S.brTab === 'flow' ? 'on' : '') + '" data-brt="flow">Order Tracking (' + rawList.length + ')</div>'
       + '<div class="xsgb ' + (S.brTab === 'sku' ? 'on' : '') + '" data-brt="sku">Detalhes &amp; Rota</div>'
       + '<div class="xsgb ' + (S.brTab === 'oh' ? 'on' : '') + '" data-brt="oh">OnHolds LM (' + oh.totalAttempts + ')</div>'
       + '<div class="xsgb ' + (S.brTab === 'sla' ? 'on' : '') + '" data-brt="sla">SLA &amp; Log</div></div>';
@@ -4109,7 +4109,7 @@
         + (eod.submitted_comment ? '<div class="xkv-row"><span class="xkv-k">Comentário</span><span class="xkv-v">' + esc(eod.submitted_comment) + '</span></div>' : '')
         + (eod.submitted_files ? '<div class="xkv-row"><span class="xkv-k">Anexos</span><span class="xkv-v">' + eod.submitted_files + (eod.submitted_files === 1 ? ' arquivo' : ' arquivos') + '</span></div>' : '')
         + '<div style="display:flex;gap:8px;margin-top:12px;">'
-        + '<button class="xb" data-br="' + esc(eod.shipment_id) + '" style="width:100' + P + ';min-height:40px;">Fluxograma</button>'
+        + '<button class="xb" data-br="' + esc(eod.shipment_id) + '" style="width:100' + P + ';min-height:40px;">Order Tracking</button>'
         + '</div></div>';
     }
 
@@ -4128,7 +4128,7 @@
             + '<div class="xrw">'
             + '<span class="xbr-id" data-cp="' + esc(it.br) + '" title="Toque para copiar BR">' + esc(it.br) + ' ' + svgCopy + '</span>'
             + '<div style="display:flex;gap:8px;align-items:center;"><span class="xg g' + it.tone + '">' + esc(it.status) + '</span>'
-            + '<button class="xlink" data-br="' + esc(it.br) + '">Fluxograma</button></div>'
+            + '<button class="xlink" data-br="' + esc(it.br) + '">Order Tracking</button></div>'
             + '</div>'
             + '<div class="xmt"><b>' + esc(it.op) + '</b> &bull; ' + esc(it.ts) + '</div>'
             + '<div class="xmt">Motivo: ' + esc(it.reason) + ' (' + esc(it.eo_id) + ')</div>'
@@ -4152,7 +4152,7 @@
             + '<div class="xrw">'
             + '<span class="xbr-id" data-cp="' + esc(it.shipment_id) + '" title="Toque para copiar BR">' + esc(it.shipment_id) + ' ' + svgCopy + '</span>'
             + '<div style="display:flex;gap:8px;align-items:center;"><span class="xg g' + tn + '">' + esc(stStr || '-') + '</span>'
-            + '<button class="xlink" data-br="' + esc(it.shipment_id) + '">Fluxograma</button></div>'
+            + '<button class="xlink" data-br="' + esc(it.shipment_id) + '">Order Tracking</button></div>'
             + '</div>'
             + '<div class="xmt">EO: <b>' + esc(it.exception_order_id || '-') + '</b> &bull; ' + fdt(it.operator_time || it.ctime) + '</div>'
             + '<div class="xmt"><b>' + esc(it.operation_string || '-') + ':</b> ' + esc(rDesc) + '</div>'
