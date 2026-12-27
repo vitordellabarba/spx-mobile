@@ -666,12 +666,28 @@
   }
 
   function cpTxt(txt) {
+    function done() {
+      if (!triggerNativeHaptic('lookup')) {
+        try { if (navigator.vibrate) navigator.vibrate(35); } catch (_) {}
+      }
+      toast('BR copiado: ' + txt);
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(function () { toast('Copied!'); });
+      navigator.clipboard.writeText(txt).then(done).catch(function () {
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        ta.remove(); done();
+      });
     } else {
       var ta = document.createElement('textarea');
-      ta.value = txt; document.body.appendChild(ta); ta.select();
-      document.execCommand('copy'); ta.remove(); toast('Copied!');
+      ta.value = txt; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      ta.remove(); done();
     }
   }
 
@@ -1809,7 +1825,7 @@
       h += '<div style="border-top:1px solid #EAECEF;background:#F9FAFB;animation:sxDrop 180ms ease both;">';
       S.brRecent.forEach(function (b, idx) {
         var isCur = S.brId === b;
-        h += '<div data-brr="' + esc(b) + '" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;cursor:pointer;user-select:none;-webkit-user-select:none;background:' + (isCur ? '#FFF5F2' : '#FFFFFF') + ';' + (idx > 0 ? 'border-top:1px solid #F0F0F0;' : '') + '">'
+        h += '<div data-brr="' + esc(b) + '" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:' + (isCur ? '#FFF5F2' : '#FFFFFF') + ';' + (idx > 0 ? 'border-top:1px solid #F0F0F0;' : '') + '">'
           + '<span style="font-family:monospace;font-size:13px;font-weight:700;color:' + (isCur ? '#D63319' : '#111827') + ';">' + esc(b) + '</span>'
           + '<span style="font-size:11.5px;font-weight:600;color:#E03E23;flex-shrink:0;">Abrir &#9656;</span>'
           + '</div>';
