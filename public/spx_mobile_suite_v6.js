@@ -2314,9 +2314,9 @@
     if (code === 1006 && (!msg || msg === '-')) return true;
     if (NON_MOV_CODES[code]) return true;
     var tn = String(ev.tracking_name || trName(ev.status) || '').toLowerCase();
-    if (/\beha\b|exception_reason|send_pn_|escalation_ticket|cancel[\s_]*intercept/.test(tn)) return true;
+    if (/\beha\b|exception_reason|send_pn_|escalation_ticket|cancel[\s_]*intercept|collection[\s_]*pool/.test(tn)) return true;
     var lm = msg.toLowerCase();
-    if (/\beha\b|offline resolve|cancel er|cancel intercept|all exceptions have been cancelled|exception reason|parcel waiting for eha|eha inbound|eha resolved|ticket submitted/.test(lm)) return true;
+    if (/\beha\b|offline resolve|cancel er|cancel intercept|all exceptions have been cancelled|exception reason|parcel waiting for eha|eha inbound|eha resolved|ticket submitted|collection[\s_]*pool/.test(lm)) return true;
     return false;
   }
 
