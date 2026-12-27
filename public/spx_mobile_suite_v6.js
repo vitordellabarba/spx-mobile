@@ -1809,15 +1809,9 @@
       h += '<div style="border-top:1px solid #EAECEF;background:#F9FAFB;animation:sxDrop 180ms ease both;">';
       S.brRecent.forEach(function (b, idx) {
         var isCur = S.brId === b;
-        h += '<div data-brr="' + esc(b) + '" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;cursor:pointer;background:' + (isCur ? '#FFF5F2' : '#FFFFFF') + ';' + (idx > 0 ? 'border-top:1px solid #F0F0F0;' : '') + '">'
-          + '<div style="display:flex;align-items:center;gap:8px;min-width:0;">'
+        h += '<div data-brr="' + esc(b) + '" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;cursor:pointer;user-select:none;-webkit-user-select:none;background:' + (isCur ? '#FFF5F2' : '#FFFFFF') + ';' + (idx > 0 ? 'border-top:1px solid #F0F0F0;' : '') + '">'
           + '<span style="font-family:monospace;font-size:13px;font-weight:700;color:' + (isCur ? '#D63319' : '#111827') + ';">' + esc(b) + '</span>'
-          + (isCur ? '<span class="xg gpr" style="font-size:10px;">Atual</span>' : '')
-          + '</div>'
-          + '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">'
-          + '<button type="button" class="xcp" data-cp="' + esc(b) + '" title="Copiar BR" aria-label="Copiar BR" style="padding:3px 6px;">' + svgCopy + '</button>'
-          + '<span style="font-size:11.5px;font-weight:600;color:#E03E23;">Abrir &#9656;</span>'
-          + '</div>'
+          + '<span style="font-size:11.5px;font-weight:600;color:#E03E23;flex-shrink:0;">Abrir &#9656;</span>'
           + '</div>';
       });
       h += '</div>';
@@ -1850,10 +1844,8 @@
       + '<input class="xin" id="sxhomebr" placeholder="Pesquisar SPX TN (BR)..." value="' + esc(S.homeBr) + '" style="margin:0;flex:1;">'
       + '<button class="xb" id="sxhomecam" aria-label="Câmera">' + svgCam + '</button>'
       + '<button class="xb xbo" id="sxhomego">Buscar</button>'
+      + '</div>'
       + '</div>';
-
-    h += renderBrHistBox(true);
-    h += '</div>';
 
     h += '<div class="xhome-grid">'
       + '<div class="xhome-tile" data-mod="audit">' + svgTileAudit
@@ -4610,7 +4602,29 @@
         openBr(e.getAttribute('data-br'));
       };
     });
-    root.querySelectorAll('[data-brr]').forEach(function (e) { e.onclick = function () { S.backStack.push({ mod: S.mod, av: S.av }); openBr(e.getAttribute('data-brr')); }; });
+    root.querySelectorAll('[data-brr]').forEach(function (e) {
+      var lpTimer = null, lpFired = false;
+      function startLp() {
+        lpFired = false;
+        clearTimeout(lpTimer);
+        lpTimer = setTimeout(function () {
+          lpFired = true;
+          cpTxt(e.getAttribute('data-brr'));
+        }, 450);
+      }
+      function cancelLp() { clearTimeout(lpTimer); }
+      e.addEventListener('touchstart', startLp, { passive: true });
+      e.addEventListener('mousedown', startLp);
+      e.addEventListener('touchend', cancelLp);
+      e.addEventListener('touchmove', cancelLp, { passive: true });
+      e.addEventListener('mouseup', cancelLp);
+      e.addEventListener('mouseleave', cancelLp);
+      e.onclick = function () {
+        if (lpFired) { lpFired = false; return; }
+        S.backStack.push({ mod: S.mod, av: S.av });
+        openBr(e.getAttribute('data-brr'));
+      };
+    });
     root.querySelectorAll('[data-cp]').forEach(function (e) { e.onclick = function (ev) { ev.stopPropagation(); cpTxt(e.getAttribute('data-cp')); }; });
     root.querySelectorAll('[data-exp]').forEach(function (e) { e.onclick = function () { var k = e.getAttribute('data-exp'); S.brExp[k] = !S.brExp[k]; draw(); }; });
 
