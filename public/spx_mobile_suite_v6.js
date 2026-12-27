@@ -390,6 +390,7 @@
   var svgTileOrder = '<svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><rect x="9" y="10" width="21" height="22" rx="2.5" stroke="#2B303A" stroke-width="1.8"/><path d="M15 10v6h9v-6" stroke="#2B303A" stroke-width="1.6"/><line x1="14" y1="22" x2="21" y2="22" stroke="#2B303A" stroke-width="1.8"/><line x1="14" y1="26.5" x2="19" y2="26.5" stroke="#2B303A" stroke-width="1.8"/><circle cx="30" cy="30" r="6.5" fill="#FFF2EE" stroke="#E53E22" stroke-width="1.8"/><line x1="34.8" y1="34.8" x2="38.5" y2="38.5" stroke="#E53E22" stroke-width="2.2"/></svg>';
   var svgTileEah = '<svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><path d="M9 17.5L22 7l13 10.5v15a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2v-15z" stroke="#2B303A" stroke-width="1.8"/><circle cx="32.5" cy="31.5" r="7.5" fill="#FFF2EE" stroke="#E53E22" stroke-width="1.8"/><line x1="32.5" y1="27.6" x2="32.5" y2="32" stroke="#E53E22" stroke-width="2"/><line x1="32.5" y1="35" x2="32.55" y2="35" stroke="#E53E22" stroke-width="2.2"/></svg>';
   var svgTileParcel = '<svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><path d="M9 16l13-7 13 7v14l-13 7-13-7V16z" stroke="#2B303A" stroke-width="1.8"/><path d="M9 16l13 7 13-7M22 23v14" stroke="#2B303A" stroke-width="1.6"/><circle cx="33" cy="32" r="7" fill="#FFF2EE" stroke="#E53E22" stroke-width="1.8"/><path d="M30 30v4M33 29v6M36 30v4" stroke="#E53E22" stroke-width="1.7"/></svg>';
+  var svgTileLinehaul = '<svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><rect x="6" y="13" width="19" height="15" rx="1.8" fill="#FFF2EE" stroke="#2B303A" stroke-width="1.8"/><path d="M25 18h7.5l4.5 5v5H25V18z" stroke="#2B303A" stroke-width="1.8"/><path d="M11 20.5h9M17 17.5l3 3-3 3" stroke="#E53E22" stroke-width="1.8"/><circle cx="13" cy="30.5" r="3" fill="#FFFFFF" stroke="#2B303A" stroke-width="1.8"/><circle cx="31.5" cy="30.5" r="3" fill="#FFFFFF" stroke="#E53E22" stroke-width="1.8"/></svg>';
   var svgPause = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
   var svgPlay = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
 
@@ -589,6 +590,17 @@
     + '.xcam-v2-sheet.open{transform:translateY(0);}.xcam-v2-sheet.dragging{transition:none;}'
     + '.xcam-v2-shhd{background:#FFFFFF;border-bottom:1px solid #EAECEF;border-radius:10px 10px 0 0;padding:8px 12px 10px;touch-action:none;user-select:none;-webkit-user-select:none;flex-shrink:0;}'
     + '.xcam-v2-shlist{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 12px 14px;display:flex;flex-direction:column;gap:6px;}'
+    + '.xhome-tile:nth-child(4){animation-delay:90ms;}.xhome-tile:nth-child(5){animation-delay:120ms;}'
+    + '.xlh-route{background:#F8F9FA;border:1px solid #EAECEF;border-radius:5px;padding:6px 8px;margin-top:6px;font-size:12px;color:#4B5563;line-height:1.35;word-break:break-word;}.xlh-route b{color:#111827;font-weight:600;}.xlh-sep{color:#9CA3AF;margin:0 4px;font-weight:600;}'
+    + '.xlh-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px;font-size:12px;color:#374151;}'
+    + '.xlh-tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 8px;margin-top:8px;padding-top:8px;border-top:1px solid #EAECEF;font-variant-numeric:tabular-nums;}'
+    + '.xlh-ti{min-width:0;}.xlh-tl{font-size:10.5px;color:#858C97;font-weight:500;line-height:1.2;text-transform:uppercase;letter-spacing:.2px;}.xlh-tv{font-size:12px;color:#111827;font-weight:600;margin-top:2px;line-height:1.25;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.xlh-tv.mut{color:#9CA3AF;font-weight:400;}'
+    + '.xlh-foot{margin-top:8px;padding-top:7px;border-top:1px solid #EAECEF;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#6B7280;}.xlh-foot b{color:#374151;font-weight:500;}'
+    + '.xlh-mwrap{position:fixed;inset:0;z-index:2147483646;background:rgba(17,24,39,.52);display:flex;align-items:center;justify-content:center;padding:10px;}'
+    + '.xlh-mbox{width:100'+P+';max-width:520px;max-height:88vh;background:#F5F6F8;border:1px solid #DCDFE6;border-radius:8px;display:flex;flex-direction:column;overflow:hidden;animation:sxModalIn 200ms cubic-bezier(.16,1,.3,1) both;}'
+    + '.xlh-mhd{background:#FFFFFF;border-bottom:1px solid #EAECEF;padding:11px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-shrink:0;}'
+    + '.xlh-mbd{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px;}'
+    + '.xlh-stop{padding:9px 0;border-bottom:1px solid #EAECEF;}.xlh-stop:last-child{border-bottom:0;padding-bottom:2px;}.xlh-stop:first-child{padding-top:2px;}'
     + '@media (prefers-reduced-motion:reduce){#spx-suite-v6 *{animation:none!important;transition:none!important;}}';
 
   var stEl = document.createElement('style');
@@ -691,7 +703,21 @@
     psCamMode: 'single',
     psSound: true,
     psFeed: [],
-    psLast: null
+    psLast: null,
+    // LineHaul
+    lhTab: 'pending',
+    lhSub: 'inbound',
+    lhLd: false,
+    lhErr: '',
+    lhList: [],
+    lhTotal: 0,
+    lhPage: 1,
+    lhCount: 24,
+    lhGo: '',
+    lhQ: '',
+    lhRemoteLt: '',
+    lhSync: '',
+    _lhLocCache: {}
   };
 
   function toast(m) {
@@ -705,12 +731,12 @@
     toast._t = setTimeout(function () { t.classList.remove('show'); }, 1700);
   }
 
-  function cpTxt(txt) {
+  function cpTxt(txt, label) {
     function done() {
       if (!triggerNativeHaptic('lookup')) {
         try { if (navigator.vibrate) navigator.vibrate(35); } catch (_) {}
       }
-      toast('BR copiado: ' + txt);
+      toast((label ? (label + ': ') : 'BR copiado: ') + txt);
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(txt).then(done).catch(function () {
@@ -2511,18 +2537,512 @@
     return h;
   }
 
+  var LH_STATION_TYPES = '2,3,7,12,14,16,18';
+  var LH_ST_MAP = {
+    0: ['Created', 'nt'],
+    4: ['Assigning', 'wn'],
+    5: ['Assigned', 'pr'],
+    10: ['Loading', 'wn'],
+    30: ['Seal', 'vt'],
+    40: ['Departed', 'pr'],
+    50: ['Arrived', 'ok'],
+    60: ['Unseal', 'vt'],
+    70: ['Operating', 'or'],
+    80: ['Unloaded', 'ok'],
+    90: ['Completed', 'ok'],
+    100: ['Cancelled', 'er'],
+    200: ['Pending', 'wn']
+  };
+
+  function lhNumOrNeg(v) {
+    if (v === null || v === undefined || v === '') return -1;
+    var n = Number(v);
+    return isNaN(n) ? -1 : n;
+  }
+
+  function fmtInt(n) {
+    var num = lhNumOrNeg(n);
+    if (num < 0) return '-';
+    return String(Math.round(num)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function lhStopSt(code) {
+    return LH_ST_MAP[Number(code)] || ['Status ' + code, 'nt'];
+  }
+
+  function lhOtiTone(oti, val) {
+    var v = Number(val || 0);
+    if (v === 2 || v === 3 || v === 5 || v === 8 || v === 9) return 'ok';
+    if (v === 4 || v === 6 || v === 7) return 'er';
+    var s = String(oti || '');
+    if (/early|on-time/i.test(s)) return 'ok';
+    if (/late/i.test(s)) return 'er';
+    return 'nt';
+  }
+
+  function lhStartOfDayTs(daysAgo) {
+    var now = new Date();
+    return Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (daysAgo || 0), 0, 0, 0).getTime() / 1000);
+  }
+
+  function lhEndOfDayTs() {
+    var now = new Date();
+    return Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59).getTime() / 1000);
+  }
+
+  function lhFmtDocks(stop) {
+    var inb = [], out = [];
+    function pushUniq(arr, d) {
+      if (!d) return;
+      var lbl = String(d.dock_name || d.dock_number || '').trim();
+      if (lbl && arr.indexOf(lbl) < 0) arr.push(lbl);
+    }
+    if (stop) {
+      (stop.inbound_dock_infos || []).forEach(function (d) { pushUniq(inb, d); });
+      (stop.outbound_dock_infos || []).forEach(function (d) { pushUniq(out, d); });
+      pushUniq(inb, stop.schedule_inbound_dock_info);
+      pushUniq(out, stop.schedule_outbound_dock_info);
+      if (stop.docking_name && !inb.length && !out.length) {
+        inb.push(String(stop.docking_name).trim());
+      }
+    }
+    return { inb: inb.join(', '), out: out.join(', ') };
+  }
+
+  function lhAnalyzeTrip(trip) {
+    trip = trip || {};
+    var stations = (trip.trip_station || []).slice().sort(function (a, b) {
+      return Number(a.sequence_number || 0) - Number(b.sequence_number || 0);
+    });
+    var hubId = Number(S.stationId || 10431);
+    var curIdx = -1;
+    for (var i = 0; i < stations.length; i++) {
+      if (Number(stations[i].station) === hubId) { curIdx = i; break; }
+    }
+    if (curIdx < 0 && stations.length) {
+      curIdx = Math.max(0, Math.min(stations.length - 1, Number(trip.display_station_sequence || stations.length) - 1));
+    }
+    var curStop = curIdx >= 0 ? (stations[curIdx] || {}) : {};
+    var prevStop = curIdx > 0 ? (stations[curIdx - 1] || null) : null;
+
+    var tripSt = Number(trip.trip_status || 0);
+    var curSt = Number(curStop.trip_station_status || 0);
+    var badge;
+    if (tripSt === 100) badge = ['Cancelled', 'er'];
+    else if (tripSt === 90 || curSt === 90) badge = ['Completed', 'ok'];
+    else if (curSt > 0) badge = lhStopSt(curSt);
+    else if (curIdx > 0) badge = tripSt === 40 ? ['Departed', 'pr'] : ['Pending', 'wn'];
+    else badge = lhStopSt(tripSt);
+
+    var sta = curStop.sta || 0;
+    var eta = curStop.eta || 0;
+    var ata = curStop.ata || 0;
+    var useCurDep = !!(curStop.std || curStop.etd || curStop.atd);
+    var depStop = useCurDep ? curStop : (prevStop || curStop);
+    var std = depStop.std || 0;
+    var etd = depStop.etd || 0;
+    var atd = depStop.atd || 0;
+    var oti = curStop.on_time_indicator || (prevStop && prevStop.on_time_indicator) || '';
+    var otiVal = curStop.on_time_indicator_value || (prevStop && prevStop.on_time_indicator_value) || 0;
+    var otiTone = curStop.on_time_indicator ? lhOtiTone(curStop.on_time_indicator, curStop.on_time_indicator_value) : '';
+
+    var rawOrdIn = lhNumOrNeg(trip.order_inbound_quantity);
+    var rawOrdLd = lhNumOrNeg(trip.order_loaded_quantity);
+    var ordIn = rawOrdIn >= 0 ? rawOrdIn : (rawOrdLd >= 0 ? rawOrdLd : -1);
+    var rawToIn = lhNumOrNeg(trip.to_inbound_quantity);
+    var toIn = rawToIn >= 0 ? rawToIn : (lhNumOrNeg(curStop.expect_unload_quantity) > 0 ? Number(curStop.expect_unload_quantity) : (lhNumOrNeg(curStop.unload_quantity) > 0 ? Number(curStop.unload_quantity) : ((prevStop && lhNumOrNeg(prevStop.load_quantity) > 0) ? Number(prevStop.load_quantity) : 0)));
+    var ordPk = lhNumOrNeg(trip.order_packed_quantity);
+
+    var qtyPrimary = '-';
+    var qtySub = '';
+    if (ordIn >= 0) {
+      qtyPrimary = fmtInt(ordIn) + ' pcts';
+      if (toIn > 0) qtySub = fmtInt(toIn) + ' TOs';
+    } else if (lhNumOrNeg(curStop.unload_quantity) > 0 && lhNumOrNeg(curStop.expect_unload_quantity) > 0) {
+      qtyPrimary = fmtInt(curStop.unload_quantity) + '/' + fmtInt(curStop.expect_unload_quantity) + ' TOs';
+    } else if (toIn > 0) {
+      qtyPrimary = fmtInt(toIn) + ' TOs';
+    } else if (ordPk > 0) {
+      qtyPrimary = fmtInt(ordPk) + ' pcts (packed)';
+    }
+
+    return {
+      stations: stations, curIdx: curIdx, curStop: curStop, prevStop: prevStop,
+      badge: badge, sta: sta, eta: eta, ata: ata, std: std, etd: etd, atd: atd,
+      useCurDep: useCurDep, oti: oti, otiVal: otiVal, otiTone: otiTone,
+      ordIn: ordIn, toIn: toIn, qtyPrimary: qtyPrimary, qtySub: qtySub
+    };
+  }
+
+  function loadLinehaul(silent, onDone) {
+    if (!silent) { S.lhLd = true; S.lhErr = ''; draw({ silent: false }); }
+    else { S.lhErr = ''; }
+    var pg = S.lhPage || 1;
+    var cnt = S.lhCount || 24;
+    var nowSec = Math.floor(Date.now() / 1000);
+    var url = '';
+    if (S.lhTab === 'pending') {
+      if (S.lhSub === 'inbound') {
+        url = '/api/admin/transportation/trip/list_v2?station_type=' + LH_STATION_TYPES + '&trip_station_status=50,200,80,60&sta=' + (nowSec - 86400) + ',' + (nowSec + 86400) + '&pageno=' + pg + '&count=' + cnt + '&query_type=1&tab_type=2';
+      } else if (S.lhSub === 'all') {
+        url = '/api/admin/transportation/trip/list_v2?station_type=' + LH_STATION_TYPES + '&pageno=' + pg + '&count=' + cnt + '&query_type=1&tab_type=1&display_range=' + lhStartOfDayTs(7) + ',' + lhEndOfDayTs();
+      } else {
+        url = '/api/admin/transportation/trip/list_v2?station_type=' + LH_STATION_TYPES + '&trip_station_status=50,5,10,30&std=' + (nowSec - 86400) + ',' + (nowSec + 86400) + '&pageno=' + pg + '&count=' + cnt + '&query_type=1&tab_type=3';
+      }
+    } else if (S.lhTab === 'handedover') {
+      url = '/api/admin/transportation/trip/list?mtime=' + lhStartOfDayTs(3) + ',' + lhEndOfDayTs() + '&pageno=' + pg + '&count=' + cnt + '&query_type=2';
+    } else {
+      url = '/api/admin/transportation/trip/history/list?mtime=' + lhStartOfDayTs(30) + ',' + lhEndOfDayTs() + '&pageno=' + pg + '&count=' + cnt;
+    }
+    if (S.lhRemoteLt) url += '&trip_number=' + encodeURIComponent(S.lhRemoteLt);
+
+    api(url).then(function (d) {
+      if (silent && S.mod !== 'linehaul') return;
+      var list = (d && d.list) || [];
+      S.lhList = list;
+      S.lhTotal = (d && d.total != null) ? d.total : list.length;
+      S.lhSync = nowS();
+      S.lhLd = false;
+      S.lhErr = '';
+      draw({ silent: !!silent });
+    }).catch(function (e) {
+      S.lhLd = false;
+      S.lhErr = e.message;
+      draw({ silent: !!silent });
+    }).finally(function () { if (onDone) onDone(); });
+  }
+
+  function renderLhTimeCell(label, tsVal, dotTone) {
+    var txt = tsVal ? fdt(tsVal) : '-';
+    var dot = (tsVal && dotTone && dotTone !== 'nt') ? ('<span class="xdot t' + dotTone + '"></span>') : '';
+    return '<div class="xlh-ti"><div class="xlh-tl">' + label + '</div>'
+      + '<div class="xlh-tv' + (tsVal ? '' : ' mut') + '">' + dot + '<span>' + esc(txt) + '</span></div></div>';
+  }
+
+  function renderLinehaul() {
+    var h = '<div class="xsg">'
+      + '<div class="xsgb ' + (S.lhTab === 'pending' ? 'on' : '') + '" data-lhtab="pending">Pending</div>'
+      + '<div class="xsgb ' + (S.lhTab === 'handedover' ? 'on' : '') + '" data-lhtab="handedover">Handedover</div>'
+      + '<div class="xsgb ' + (S.lhTab === 'ended' ? 'on' : '') + '" data-lhtab="ended">Ended</div>'
+      + '</div>';
+
+    if (S.lhTab === 'pending') {
+      h += '<div class="xps">'
+        + '<div class="xp ' + (S.lhSub === 'inbound' ? 'on' : '') + '" data-lhsub="inbound">Inbound</div>'
+        + '<div class="xp ' + (S.lhSub === 'all' ? 'on' : '') + '" data-lhsub="all">Todos</div>'
+        + '<div class="xp ' + (S.lhSub === 'outbound' ? 'on' : '') + '" data-lhsub="outbound">Outbound</div>'
+        + '</div>';
+    }
+
+    h += '<div class="xin-row" style="position:relative;">'
+      + '<div style="position:relative;flex:1;min-width:0;">'
+      + '<input class="xin" id="sxlhq" placeholder="Filtrar LT, placa, driver, origem..." value="' + esc(S.lhQ) + '" style="margin:0;padding-right:34px;">'
+      + '<button type="button" id="sxlhclear" aria-label="Limpar" style="position:absolute;right:4px;top:50' + P + ';transform:translateY(-50' + P + ');width:28px;height:28px;border:0;background:transparent;color:#9CA3AF;cursor:pointer;display:' + (S.lhQ ? 'flex' : 'none') + ';align-items:center;justify-content:center;padding:0;">' + svgCls + '</button>'
+      + '</div>'
+      + '<button type="button" class="xb xbo" id="sxlhgo">Buscar</button>'
+      + '</div>';
+
+    if (S.lhErr) h += '<div class="xc" style="background:#FEF2F2;border-color:#FECACA;color:#B91C1C;font-size:12.5px;font-weight:500;">Erro: ' + esc(S.lhErr) + '</div>';
+    if (S.lhLd) return h + '<div class="xc" style="text-align:center;color:#6B7280;padding:24px 12px;">Carregando LineHaul...</div>';
+
+    var q = String(S.lhQ || '').trim().toLowerCase();
+    var filtered = (S.lhList || []).filter(function (t) {
+      if (!q) return true;
+      var parts = [
+        t.trip_number, t.trip_name, t.vehicle_number, t.vehicle_type_name,
+        t.driver_name, t.agency_name, t.pre_station_name, t.pre_station_code
+      ];
+      (t.trip_station || []).forEach(function (st) {
+        parts.push(st.station_name, st.station_code);
+      });
+      return parts.join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+
+    h += '<div class="xrw" style="margin:2px 2px 8px;font-size:11.5px;color:#6B7280;flex-wrap:wrap;gap:6px;">'
+      + '<span>Exibindo <b style="color:#111827;">' + filtered.length + '</b>' + (S.lhTotal ? (' de <b style="color:#111827;">' + S.lhTotal + '</b>') : '') + ' carretas</span>'
+      + (S.lhRemoteLt
+        ? ('<span class="xg gor" style="display:inline-flex;align-items:center;gap:6px;">LT: ' + esc(S.lhRemoteLt)
+          + ' <button type="button" id="sxlh-clr-remote" style="border:0;background:transparent;color:#C83018;font-weight:700;cursor:pointer;padding:0;font-size:11px;">Limpar</button></span>')
+        : '')
+      + '</div>';
+
+    if (!filtered.length) {
+      var emptyMsg = S.lhList.length
+        ? 'Nenhuma carreta corresponde ao filtro atual.'
+        : 'Nenhuma carreta encontrada para este período.';
+      return h + '<div class="xc" style="text-align:center;color:#858C97;padding:22px 12px;">' + emptyMsg + '</div>';
+    }
+
+    filtered.forEach(function (t) {
+      var info = lhAnalyzeTrip(t);
+      var lt = String(t.trip_number || '-');
+      var tripKey = String(t.id || lt);
+      var cpt = info.curStop.cpt_type_name || t.cpt_type_name || '';
+      var cptCls = cpt === 'AM' ? 'gam' : (String(cpt).indexOf('PM') === 0 ? 'gpm' : 'gnt');
+      var routeHtml = info.stations.length
+        ? info.stations.map(function (st, idx) {
+          var nm = esc(st.station_name || st.station_code || ('Station ' + (st.station || '')));
+          return idx === info.curIdx ? ('<b>' + nm + '</b>') : nm;
+        }).join('<span class="xlh-sep">&gt;</span>')
+        : '-';
+      var vehType = t.vehicle_type_name || '';
+      var plate = t.vehicle_number || '';
+      var vehTxt = (vehType && plate) ? ('<b>' + esc(vehType) + '</b> ' + esc(plate))
+        : (vehType ? ('<b>' + esc(vehType) + '</b>') : (plate ? esc(plate) : '-'));
+      var hasQty = info.qtyPrimary !== '-';
+
+      h += '<div class="xc tp" data-lhid="' + esc(tripKey) + '">'
+        + '<div class="xrw">'
+        + '<div style="display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;">'
+        + '<span style="font-size:13.5px;font-weight:700;color:#111827;font-family:monospace;letter-spacing:.2px;">' + esc(lt) + '</span>'
+        + (t.trip_number ? '<button type="button" data-cp="' + esc(lt) + '" data-cplbl="LT copiada" aria-label="Copiar LT" style="border:0;background:transparent;color:#858C97;padding:2px;cursor:pointer;display:inline-flex;align-items:center;">' + svgCopy + '</button>' : '')
+        + (cpt ? '<span class="xg ' + cptCls + '">' + esc(cpt) + '</span>' : '')
+        + '</div>'
+        + '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">'
+        + '<span class="xg g' + info.badge[1] + '">' + esc(info.badge[0]) + '</span>'
+        + svgChev
+        + '</div></div>'
+        + '<div class="xlh-route">' + routeHtml + '</div>'
+        + '<div class="xlh-meta">'
+        + '<span><span class="cmut">Veículo:</span> ' + vehTxt + '</span>'
+        + '<span><span class="cmut">Inbound:</span> <b class="' + (hasQty ? 'cok' : 'cmut') + '">' + esc(info.qtyPrimary) + '</b>'
+        + (info.qtySub ? (' <span class="cmut">(' + esc(info.qtySub) + ')</span>') : '')
+        + '</span></div>'
+        + '<div class="xlh-tgrid">'
+        + renderLhTimeCell('STA', info.sta, '')
+        + renderLhTimeCell('ETA', info.eta, info.otiTone)
+        + renderLhTimeCell('ATA', info.ata, '')
+        + renderLhTimeCell('STD', info.std, '')
+        + renderLhTimeCell('ETD', info.etd, '')
+        + renderLhTimeCell('ATD', info.atd, '')
+        + '</div>'
+        + '<div class="xlh-foot">'
+        + '<span>Driver: <b>' + esc(t.driver_name || '-') + '</b></span>'
+        + '<span>Agency: <b>' + esc(t.agency_name || '-') + '</b></span>'
+        + '</div></div>';
+    });
+
+    if (S.lhTotal > S.lhCount || S.lhPage > 1) {
+      h += renderPager('lh', S.lhPage, S.lhCount, S.lhTotal, S.lhGo);
+    }
+    return h;
+  }
+
+  function lhKvRow(k, vHtml) {
+    return '<div class="xkv-row"><span class="xkv-k">' + esc(k) + '</span><span class="xkv-v">' + vHtml + '</span></div>';
+  }
+
+  function lhRenderLocBox(el, data) {
+    if (!el) return;
+    var locs = (data && data.location_list) || [];
+    if (!locs.length) {
+      el.innerHTML = '<div style="font-size:12px;color:#858C97;padding:4px 0;">Sem atualização de GPS registrada para esta LT.</div>';
+      return;
+    }
+    var last = locs[locs.length - 1] || locs[0] || {};
+    var lat = last.lat != null ? last.lat : last.latitude;
+    var lng = last.lng != null ? last.lng : (last.lon != null ? last.lon : last.longitude);
+    var ts = last.update_time || last.ctime || last.time || last.gps_time || 0;
+    var addr = last.address || last.location || '';
+    var coordStr = (lat != null && lng != null && (Number(lat) !== 0 || Number(lng) !== 0))
+      ? (Number(lat).toFixed(5) + ', ' + Number(lng).toFixed(5))
+      : '';
+    var mapUrl = coordStr ? ('https://maps.google.com/?q=' + encodeURIComponent(lat + ',' + lng)) : '';
+    var lhHtml = '';
+    if (addr) lhHtml += lhKvRow('Endereço', esc(addr));
+    if (coordStr) lhHtml += lhKvRow('Coordenadas', '<a href="' + esc(mapUrl) + '" target="_blank" rel="noopener noreferrer" style="color:#1D6FE2;text-decoration:none;">' + esc(coordStr) + '</a>');
+    if (ts) lhHtml += lhKvRow('Último sinal', esc(fdt(ts)));
+    if (!lhHtml) lhHtml = '<div style="font-size:12px;color:#858C97;padding:4px 0;">Sem atualização de GPS registrada para esta LT.</div>';
+    el.innerHTML = lhHtml;
+  }
+
+  function openLhDetailModal(trip) {
+    if (!trip) return;
+    var old = root.querySelector('#sxlh-detail-modal');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+
+    var info = lhAnalyzeTrip(trip);
+    var lt = String(trip.trip_number || '-');
+    var tripSt = lhStopSt(trip.trip_status);
+    var cpt = info.curStop.cpt_type_name || trip.cpt_type_name || '';
+    var plates = (trip.vehicle_plate_number_list || []).filter(Boolean);
+    var extraPlates = plates.filter(function (p) { return p !== trip.vehicle_number; });
+    var drvTxt = esc(trip.driver_name || '-') + (trip.driver ? (' <span class="cmut">(' + esc(trip.driver) + ')</span>') : '');
+    var vehDetail = '';
+    if (trip.vehicle_type_name) vehDetail += '<b>' + esc(trip.vehicle_type_name) + '</b>';
+    if (trip.vehicle_number) {
+      vehDetail += (vehDetail ? ' ' : '')
+        + '<button type="button" id="sxlh-m-cpp" style="border:0;background:transparent;color:#111827;font-weight:600;font-family:monospace;font-size:12.5px;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">'
+        + esc(trip.vehicle_number) + ' ' + svgCopy + '</button>';
+    }
+    if (extraPlates.length) vehDetail += '<div style="font-size:11px;color:#6B7280;margin-top:2px;">Outras placas: ' + esc(extraPlates.join(', ')) + '</div>';
+    if (!vehDetail) vehDetail = '-';
+
+    var dadosRows = ''
+      + lhKvRow('LT Number', '<button type="button" id="sxlh-m-cplt" style="border:0;background:transparent;color:#111827;font-weight:700;font-family:monospace;font-size:12.5px;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">' + esc(lt) + ' ' + svgCopy + '</button>')
+      + lhKvRow('Status no Hub', '<span class="xg g' + info.badge[1] + '">' + esc(info.badge[0]) + '</span>')
+      + lhKvRow('Status da Viagem', '<span class="xg g' + tripSt[1] + '">' + esc(tripSt[0]) + '</span>')
+      + (info.oti ? lhKvRow('On-Time Indicator', '<span style="display:inline-flex;align-items:center;gap:5px;"><span class="xdot t' + (lhOtiTone(info.oti, info.otiVal) || 'nt') + '"></span>' + esc(info.oti) + '</span>') : '')
+      + lhKvRow('Veículo', vehDetail)
+      + lhKvRow('Driver', drvTxt)
+      + (trip.second_driver_name ? lhKvRow('2º Driver', esc(trip.second_driver_name)) : '')
+      + (trip.driver_group ? lhKvRow('Driver Group', esc(trip.driver_group)) : '')
+      + lhKvRow('Agency', esc(trip.agency_name || '-'))
+      + ((trip.trip_type_name || cpt) ? lhKvRow('Tipo / CPT', esc([trip.trip_type_name || '', cpt].filter(Boolean).join(' • '))) : '')
+      + (trip.planning_name ? lhKvRow('Planning', esc(trip.planning_name)) : '')
+      + (trip.trip_date ? lhKvRow('Trip Date', esc(fdd(trip.trip_date))) : '')
+      + (trip.classification_names ? lhKvRow('Classificação', esc(trip.classification_names)) : '')
+      + (trip.operator ? lhKvRow('Operador', esc(trip.operator)) : '')
+      + (trip.remark ? lhKvRow('Observação', esc(String(trip.remark).trim())) : '');
+
+    var inbOrd = lhNumOrNeg(trip.order_inbound_quantity);
+    var inbTo = lhNumOrNeg(trip.to_inbound_quantity);
+    var expTo = lhNumOrNeg(info.curStop.expect_unload_quantity);
+    var unTo = lhNumOrNeg(info.curStop.unload_quantity);
+    var unExpTxt = (unTo > 0 || expTo > 0) ? (fmtInt(Math.max(0, unTo)) + ' / ' + fmtInt(Math.max(0, expTo))) : '-';
+    var ldOrd = lhNumOrNeg(trip.order_loaded_quantity);
+    var ldTo = lhNumOrNeg(trip.to_loaded_quantity);
+    var pkOrd = lhNumOrNeg(trip.order_packed_quantity);
+    var pkTo = lhNumOrNeg(trip.to_packed_quantity);
+    var abnUn = lhNumOrNeg(info.curStop.abnormal_unload_quantity);
+
+    var volHtml = '<div class="xstat xstat3" style="margin-top:6px;">'
+      + '<div class="xstat-i"><div class="xkl">Inbound Pacotes</div><div class="xkv ' + (inbOrd >= 0 ? 'cok' : 'cmut') + '">' + esc(fmtInt(inbOrd)) + '</div></div>'
+      + '<div class="xstat-i"><div class="xkl">Inbound TOs</div><div class="xkv ' + (inbTo >= 0 ? '' : 'cmut') + '">' + esc(fmtInt(inbTo)) + '</div></div>'
+      + '<div class="xstat-i"><div class="xkl">Unloaded / Expect</div><div class="xkv ' + (unExpTxt !== '-' ? '' : 'cmut') + '">' + esc(unExpTxt) + '</div></div>'
+      + '</div>';
+    var volExtra = '';
+    if (ldOrd >= 0 || ldTo >= 0) {
+      volExtra += lhKvRow('Loaded (Pacotes / TOs)', esc(fmtInt(ldOrd) + ' / ' + fmtInt(ldTo)));
+    }
+    if (pkOrd >= 0 || pkTo >= 0) {
+      volExtra += lhKvRow('Packed (Pacotes / TOs)', esc(fmtInt(pkOrd) + ' / ' + fmtInt(pkTo)));
+    }
+    if (abnUn > 0) {
+      volExtra += lhKvRow('Abnormal Unload', '<span class="cer">' + esc(fmtInt(abnUn)) + '</span>');
+    }
+    if (trip.pack_type) {
+      volExtra += lhKvRow('Pack Type', esc(String(trip.pack_type).replace(/,\s*/g, ', ')));
+    }
+    if (volExtra) volHtml += '<div style="margin-top:6px;border-top:1px solid #EAECEF;">' + volExtra + '</div>';
+
+    var stopsHtml = info.stations.length
+      ? info.stations.map(function (st, idx) {
+        var sBadge = lhStopSt(st.trip_station_status);
+        var isCur = idx === info.curIdx;
+        var stOtiTone = st.on_time_indicator ? lhOtiTone(st.on_time_indicator, st.on_time_indicator_value) : '';
+        var docks = lhFmtDocks(st);
+        var extra = '';
+        if (st.on_time_indicator) extra += lhKvRow('On-Time', '<span style="display:inline-flex;align-items:center;gap:5px;"><span class="xdot t' + stOtiTone + '"></span>' + esc(st.on_time_indicator) + '</span>');
+        if (docks.inb) extra += lhKvRow('Doca Inbound', esc(docks.inb));
+        if (docks.out) extra += lhKvRow('Doca Outbound', esc(docks.out));
+        if (st.loading_time) extra += lhKvRow('Loading', esc(fdt(st.loading_time)));
+        if (st.loaded_time) extra += lhKvRow('Loaded', esc(fdt(st.loaded_time)));
+        if (st.seal_time) extra += lhKvRow('Seal', esc(fdt(st.seal_time)));
+        if (st.unseal_time) extra += lhKvRow('Unseal', esc(fdt(st.unseal_time)));
+        if (st.unloaded_time) extra += lhKvRow('Unloaded', esc(fdt(st.unloaded_time)));
+        var qtyParts = [];
+        if (lhNumOrNeg(st.load_quantity) > 0) qtyParts.push('Load: ' + fmtInt(st.load_quantity));
+        if (lhNumOrNeg(st.transport_quantity) > 0) qtyParts.push('Transp: ' + fmtInt(st.transport_quantity));
+        if (lhNumOrNeg(st.expect_unload_quantity) > 0) qtyParts.push('Exp Unload: ' + fmtInt(st.expect_unload_quantity));
+        if (lhNumOrNeg(st.unload_quantity) > 0) qtyParts.push('Unload: ' + fmtInt(st.unload_quantity));
+        if (qtyParts.length) extra += lhKvRow('TOs na Estação', esc(qtyParts.join(' • ')));
+        if (st.arrival_operator) extra += lhKvRow('Op. Chegada', esc(st.arrival_operator));
+        if (st.departure_operator) extra += lhKvRow('Op. Saída', esc(st.departure_operator));
+        if (st.late_report_reason) extra += lhKvRow('Motivo Atraso', esc(st.late_report_reason));
+
+        return '<div class="xlh-stop">'
+          + '<div class="xrw" style="align-items:flex-start;gap:6px;">'
+          + '<div style="min-width:0;font-size:12.5px;color:#111827;font-weight:600;line-height:1.35;">'
+          + '<span class="cmut">#' + esc(st.sequence_number || (idx + 1)) + '</span> '
+          + (st.station_code ? ('[' + esc(st.station_code) + '] ') : '')
+          + esc(st.station_name || ('Station ' + (st.station || '')))
+          + (isCur ? ' <span class="xg gor" style="margin-left:4px;">Este Hub</span>' : '')
+          + '</div>'
+          + '<span class="xg g' + sBadge[1] + '">' + esc(sBadge[0]) + '</span>'
+          + '</div>'
+          + '<div class="xlh-tgrid" style="margin-top:6px;padding-top:6px;">'
+          + renderLhTimeCell('STA', st.sta, '')
+          + renderLhTimeCell('ETA', st.eta, st.eta ? stOtiTone : '')
+          + renderLhTimeCell('ATA', st.ata, '')
+          + renderLhTimeCell('STD', st.std, '')
+          + renderLhTimeCell('ETD', st.etd, '')
+          + renderLhTimeCell('ATD', st.atd, '')
+          + '</div>'
+          + (extra ? ('<div style="margin-top:4px;border-top:1px solid #F3F4F6;">' + extra + '</div>') : '')
+          + '</div>';
+      }).join('')
+      : '<div style="font-size:12px;color:#858C97;padding:4px 0;">Sem estações registradas.</div>';
+
+    var regRows = ''
+      + lhKvRow('Criado em', esc(fdt(trip.ctime)))
+      + lhKvRow('Atualizado em', esc(fdt(trip.mtime)))
+      + (trip.assigned_time ? lhKvRow('Atribuído em', esc(fdt(trip.assigned_time))) : '');
+
+    var m = document.createElement('div');
+    m.id = 'sxlh-detail-modal';
+    m.className = 'xlh-mwrap';
+    m.innerHTML = '<div class="xlh-mbox" role="dialog" aria-modal="true" aria-label="Detalhes da LT ' + esc(lt) + '">'
+      + '<div class="xlh-mhd">'
+      + '<div style="min-width:0;flex:1;">'
+      + '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">'
+      + '<button type="button" id="sxlh-mh-cp" style="border:0;background:transparent;color:#111827;font-size:15px;font-weight:700;font-family:monospace;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">' + esc(lt) + ' ' + svgCopy + '</button>'
+      + '<span class="xg g' + info.badge[1] + '">' + esc(info.badge[0]) + '</span>'
+      + '</div>'
+      + (trip.trip_name ? ('<div style="font-size:11.5px;color:#6B7280;margin-top:3px;word-break:break-word;line-height:1.3;">' + esc(trip.trip_name) + '</div>') : '')
+      + '</div>'
+      + '<button type="button" class="xb" id="sxlh-m-cls" style="min-height:32px;padding:4px 10px;font-size:12px;flex-shrink:0;">Fechar</button>'
+      + '</div>'
+      + '<div class="xlh-mbd">'
+      + '<div class="xc"><div class="xsec" style="margin-bottom:6px;">Dados da Carreta</div>' + dadosRows + '</div>'
+      + '<div class="xc"><div class="xsec" style="margin-bottom:4px;">Inbound &amp; Volumes</div>' + volHtml + '</div>'
+      + '<div class="xc"><div class="xsec" style="margin-bottom:4px;">Rota &amp; Horários por Estação</div>' + stopsHtml + '</div>'
+      + '<div class="xc"><div class="xsec" style="margin-bottom:4px;">Localização (GPS)</div><div id="sxlh-loc-box" style="font-size:12px;color:#858C97;padding:4px 0;">' + (trip.id ? 'Carregando localização...' : 'Indisponível para esta LT.') + '</div></div>'
+      + '<div class="xc" style="margin-bottom:0;"><div class="xsec" style="margin-bottom:4px;">Registro</div>' + regRows + '</div>'
+      + '</div></div>';
+
+    root.appendChild(m);
+    var closeFn = function () { if (m.parentNode) m.parentNode.removeChild(m); };
+    m.onclick = function (ev) { if (ev.target === m) closeFn(); };
+    var clsBtn = m.querySelector('#sxlh-m-cls');
+    if (clsBtn) clsBtn.onclick = closeFn;
+    var cpLtTop = m.querySelector('#sxlh-mh-cp');
+    if (cpLtTop && trip.trip_number) cpLtTop.onclick = function () { cpTxt(trip.trip_number, 'LT copiada'); };
+    var cpLtRow = m.querySelector('#sxlh-m-cplt');
+    if (cpLtRow && trip.trip_number) cpLtRow.onclick = function () { cpTxt(trip.trip_number, 'LT copiada'); };
+    var cpPlate = m.querySelector('#sxlh-m-cpp');
+    if (cpPlate && trip.vehicle_number) cpPlate.onclick = function () { cpTxt(trip.vehicle_number, 'Placa copiada'); };
+
+    if (trip.id) {
+      var locBox = m.querySelector('#sxlh-loc-box');
+      var cached = S._lhLocCache[trip.id];
+      if (cached && (Date.now() - cached.ts) < 60000) {
+        lhRenderLocBox(locBox, cached.data);
+      } else {
+        api('/api/admin/transportation/trip/location?trip_id=' + encodeURIComponent(trip.id))
+          .then(function (data) {
+            S._lhLocCache[trip.id] = { ts: Date.now(), data: data };
+            if (m.parentNode) lhRenderLocBox(locBox, data);
+          }).catch(function () {
+            if (m.parentNode && locBox) locBox.innerHTML = '<div style="font-size:12px;color:#858C97;padding:4px 0;">Sem atualização de GPS disponível.</div>';
+          });
+      }
+    }
+  }
+
   function renderHome() {
     var stLabel = (S.stationCode ? '[' + S.stationCode + '] ' : '') + (S.stationName || 'LM Hub');
     var auditSub = (S.av === 'd' && S.r) ? ('Aberto: ' + S.r.target_id) : ((S.av === 'r' && S.t) ? ('Aberto: ' + S.t.validation_task_id) : '');
     var orderSub = S.brId ? ('Aberto: ' + S.brId) : '';
     var eahSub = S.eahBr ? ('Em tratativa: ' + S.eahBr) : '';
+    var lhSub = S.lhTotal ? (S.lhTotal + (S.lhTotal === 1 ? ' carreta' : ' carretas')) : '';
 
     var h = '<div class="xhome-hero">'
       + '<div class="xhome-top">'
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.31</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.32</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -2547,6 +3067,8 @@
       + '<div><div class="xhome-tlbl">Tratativa EHA</div>' + (eahSub ? '<div class="xhome-tsub">' + esc(eahSub) + '</div>' : '') + '</div></div>'
       + '<div class="xhome-tile" data-mod="parcel">' + svgTileParcel
       + '<div><div class="xhome-tlbl">Parcel Sweeper</div>' + (S.psTask ? '<div class="xhome-tsub">Aberto: ' + esc(S.psTask.task_id) + '</div>' : '') + '</div></div>'
+      + '<div class="xhome-tile" data-mod="linehaul">' + svgTileLinehaul
+      + '<div><div class="xhome-tlbl">LineHaul</div>' + (lhSub ? '<div class="xhome-tsub">' + esc(lhSub) + '</div>' : '') + '</div></div>'
       + '</div></div>';
     return h;
   }
@@ -4950,7 +5472,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.31');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.32');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -4964,24 +5486,28 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.31');
+      subHtml = esc('Pesquisa de Pacotes • v6.32');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.31');
+      subHtml = esc('Single Inbound & Resolve • v6.32');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.31');
+        : esc('Separação & Bipagem • v6.32');
+    } else if (S.mod === 'linehaul') {
+      ttl = 'LineHaul';
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.32');
     }
 
     var h = '';
     if (S.er) h += '<div class="xc" style="background:#FEF2F2;border-color:#FECACA;color:#DC2626;font-size:13px;font-weight:600;">Erro: ' + esc(S.er) + '</div>';
-    if (S.ld && S.mod !== 'eah' && S.mod !== 'parcel') h += '<div class="xc" style="text-align:center;padding:28px;color:#8C8C8C;">Carregando dados do SPX...</div>';
+    if (S.ld && S.mod !== 'eah' && S.mod !== 'parcel' && S.mod !== 'linehaul') h += '<div class="xc" style="text-align:center;padding:28px;color:#8C8C8C;">Carregando dados do SPX...</div>';
     else if (isHome) h += renderHome();
     else if (S.mod === 'audit') h += renderAudit();
     else if (S.mod === 'eah') h += renderEah();
     else if (S.mod === 'parcel') h += renderParcel();
+    else if (S.mod === 'linehaul') h += renderLinehaul();
     else h += renderOrder();
 
     if (isHome) {
@@ -5047,7 +5573,8 @@
     { mod: 'audit', label: 'Audit Management', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>' },
     { mod: 'order', label: 'Order Tracking', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' },
     { mod: 'eah', label: 'Exception Handling', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' },
-    { mod: 'parcel', label: 'Parcel Sweeper', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.3L12 12l8.7-4.7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>' }
+    { mod: 'parcel', label: 'Parcel Sweeper', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.3L12 12l8.7-4.7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>' },
+    { mod: 'linehaul', label: 'LineHaul', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><rect x="1" y="5" width="14" height="11" rx="1.5"/><path d="M15 9h4.2l2.8 3.5V16h-7V9z"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/></svg>' }
   ];
 
   function renderDrawer() {
@@ -5074,7 +5601,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.31</span>'
+      + '<span>SPX Mobile v6.32</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
@@ -5316,7 +5843,7 @@
         openBr(e.getAttribute('data-brr'));
       };
     });
-    root.querySelectorAll('[data-cp]').forEach(function (e) { e.onclick = function (ev) { ev.stopPropagation(); cpTxt(e.getAttribute('data-cp')); }; });
+    root.querySelectorAll('[data-cp]').forEach(function (e) { e.onclick = function (ev) { ev.stopPropagation(); cpTxt(e.getAttribute('data-cp'), e.getAttribute('data-cplbl') || ''); }; });
     root.querySelectorAll('[data-exp]').forEach(function (e) { e.onclick = function () { var k = e.getAttribute('data-exp'); S.brExp[k] = !S.brExp[k]; draw(); }; });
 
     var on = function (id, fn) { var el = root.querySelector('#' + id); if (el) el.onclick = fn; };
@@ -5499,6 +6026,7 @@
         var pts = e.getAttribute('data-pg').split(':');
         var k = pts[0], pg = Math.max(1, parseInt(pts[1], 10) || 1);
         if (k === 'vt') { S.vtPage = pg; loadAuditTasks(); }
+        else if (k === 'lh') { S.lhPage = pg; loadLinehaul(false); }
         else { S.rPage = pg; loadAuditRoutes(S.t, true); }
       };
     });
@@ -5506,17 +6034,19 @@
       e.onchange = function (ev) {
         var k = e.getAttribute('data-pgsz'), sz = parseInt(ev.target.value, 10) || 24;
         if (k === 'vt') { S.vtCount = sz; S.vtPage = 1; loadAuditTasks(); }
+        else if (k === 'lh') { S.lhCount = sz; S.lhPage = 1; loadLinehaul(false); }
         else { S.rCount = sz; S.rPage = 1; loadAuditRoutes(S.t, true); }
       };
     });
     function jumpPg(k) {
-      var tot = k === 'vt' ? S.vtTotal : S.rTotal;
-      var cnt = k === 'vt' ? S.vtCount : S.rCount;
+      var tot = k === 'vt' ? S.vtTotal : (k === 'lh' ? S.lhTotal : S.rTotal);
+      var cnt = k === 'vt' ? S.vtCount : (k === 'lh' ? S.lhCount : S.rCount);
       var maxP = Math.max(1, Math.ceil((tot || 0) / (cnt || 24)));
-      var val = parseInt((k === 'vt' ? S.vtGo : S.rGo), 10);
+      var val = parseInt((k === 'vt' ? S.vtGo : (k === 'lh' ? S.lhGo : S.rGo)), 10);
       if (!val || val < 1) val = 1;
       if (val > maxP) val = maxP;
       if (k === 'vt') { S.vtPage = val; S.vtGo = ''; loadAuditTasks(); }
+      else if (k === 'lh') { S.lhPage = val; S.lhGo = ''; loadLinehaul(false); }
       else { S.rPage = val; S.rGo = ''; loadAuditRoutes(S.t, true); }
     }
     root.querySelectorAll('[data-pggo]').forEach(function (e) {
@@ -5533,6 +6063,7 @@
     }
     bindIn('sxpg-vt', 'vtGo', function () { jumpPg('vt'); }, false);
     bindIn('sxpg-r', 'rGo', function () { jumpPg('r'); }, false);
+    bindIn('sxpg-lh', 'lhGo', function () { jumpPg('lh'); }, false);
     bindIn('sxvq', 'vq', function () { S.vtPage = 1; loadAuditTasks(); }, false);
     bindIn('sxvtat', 'vtAt', function () { S.vtPage = 1; loadAuditTasks(); }, false);
     bindIn('sxvtbr', 'vtBr', function () { S.vtPage = 1; loadAuditTasks(); }, false);
@@ -5586,6 +6117,82 @@
     on('sxpscam', function () { openParcelCamera(); });
     on('sxpsgo', function () { if (S.psIn.trim() && !S.psBusy) submitParcelScan(S.psIn); });
     on('sxps-clr', function () { S.psFeed = []; S.psLast = null; draw({ silent: true }); });
+
+    // LineHaul
+    root.querySelectorAll('[data-lhtab]').forEach(function (e) {
+      e.onclick = function () {
+        var next = e.getAttribute('data-lhtab');
+        if (next === S.lhTab && !S.lhRemoteLt) return;
+        S.lhTab = next;
+        S.lhPage = 1;
+        S.lhRemoteLt = '';
+        loadLinehaul(false);
+      };
+    });
+    root.querySelectorAll('[data-lhsub]').forEach(function (e) {
+      e.onclick = function () {
+        var next = e.getAttribute('data-lhsub');
+        if (next === S.lhSub && !S.lhRemoteLt) return;
+        S.lhSub = next;
+        S.lhPage = 1;
+        S.lhRemoteLt = '';
+        loadLinehaul(false);
+      };
+    });
+    function runLhSearch() {
+      var q = String(S.lhQ || '').trim();
+      var qUp = q.toUpperCase();
+      var inList = q && (S.lhList || []).some(function (t) {
+        return String(t.trip_number || '').toUpperCase() === qUp;
+      });
+      if (/^LT[A-Z0-9]{6,}$/i.test(q) && !inList) {
+        S.lhRemoteLt = qUp;
+        S.lhPage = 1;
+        loadLinehaul(false);
+      } else if (S.lhRemoteLt && !q) {
+        S.lhRemoteLt = '';
+        S.lhPage = 1;
+        loadLinehaul(false);
+      } else {
+        if (S.lhRemoteLt && qUp !== S.lhRemoteLt) {
+          S.lhRemoteLt = '';
+          S.lhPage = 1;
+          loadLinehaul(false);
+        } else {
+          draw({ silent: true });
+        }
+      }
+    }
+    bindIn('sxlhq', 'lhQ', runLhSearch, false);
+    var lhqEl = root.querySelector('#sxlhq'), lhqCl = root.querySelector('#sxlhclear');
+    if (lhqEl && lhqCl) {
+      var prevLhIn = lhqEl.oninput;
+      lhqEl.oninput = function (e) { if (prevLhIn) prevLhIn(e); lhqCl.style.display = e.target.value ? 'flex' : 'none'; };
+    }
+    on('sxlhgo', runLhSearch);
+    on('sxlhclear', function () {
+      S.lhQ = '';
+      var el = root.querySelector('#sxlhq'), cl = root.querySelector('#sxlhclear');
+      if (el) { el.value = ''; el.focus(); }
+      if (cl) cl.style.display = 'none';
+      if (S.lhRemoteLt) { S.lhRemoteLt = ''; S.lhPage = 1; loadLinehaul(false); }
+      else draw({ silent: true });
+    });
+    on('sxlh-clr-remote', function () {
+      S.lhRemoteLt = '';
+      S.lhQ = '';
+      S.lhPage = 1;
+      loadLinehaul(false);
+    });
+    root.querySelectorAll('[data-lhid]').forEach(function (e) {
+      e.onclick = function () {
+        var id = e.getAttribute('data-lhid');
+        var trip = (S.lhList || []).find(function (t) {
+          return String(t.id) === id || String(t.trip_number) === id;
+        });
+        if (trip) openLhDetailModal(trip);
+      };
+    });
   }
 
   function openMod(mod) {
@@ -5606,6 +6213,9 @@
       if (S.psView === 'detail' && S.psTask) { draw({ nav: true, keepScroll: savedY }); loadParcelDetail(S.psTask, true); }
       else if (S.psTasks.length) { draw({ nav: true, keepScroll: savedY }); loadParcelTasks(S.psTaskPage, true); }
       else { loadParcelTasks(1, false); }
+    } else if (mod === 'linehaul') {
+      if (S.lhList.length) { draw({ nav: true, keepScroll: savedY }); loadLinehaul(true); }
+      else { loadLinehaul(false); }
     } else {
       draw({ nav: true, keepScroll: savedY });
     }
@@ -5624,6 +6234,8 @@
     } else if (S.mod === 'parcel') {
       if (S.psView === 'detail' && S.psTask) loadParcelDetail(S.psTask, !!silent, onDone);
       else loadParcelTasks(S.psTaskPage, !!silent, onDone);
+    } else if (S.mod === 'linehaul') {
+      loadLinehaul(!!silent, onDone);
     } else if (onDone) {
       onDone();
     }
