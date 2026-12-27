@@ -1538,7 +1538,7 @@
 
     if (low.indexOf('liquidat') >= 0 || low.indexOf('dispos') >= 0 || act === 5 || act === 6 && low.indexOf('liquid') >= 0) return 'liquidate';
     if (low.indexOf('missort') >= 0 || low.indexOf('misplac') >= 0 || low.indexOf('wrong') >= 0 || low.indexOf('rerout') >= 0 || act === 4) return 'missort';
-    if (low.indexOf('exception') >= 0 || low.indexOf('damage') >= 0 || low.indexOf('lost') >= 0 || low.indexOf('on hold') >= 0 || low.indexOf('onhold') >= 0 || low.indexOf('eha') >= 0 || low.indexOf('eah') >= 0 || low.indexOf('intercept') >= 0 || act === 3) return 'exception';
+    if (low.indexOf('exception') >= 0 || low.indexOf('damage') >= 0 || low.indexOf('lost') >= 0 || low.indexOf('on hold') >= 0 || low.indexOf('onhold') >= 0 || low.indexOf('eha') >= 0 || low.indexOf('eah') >= 0 || low.indexOf('intercept') >= 0 || low.indexOf('retornar ao soc') >= 0 || (low.indexOf('retornar') >= 0 && low.indexOf('soc') >= 0) || act === 3) return 'exception';
     if (low.indexOf('super expedite') >= 0 || low.indexOf('super_expedite') >= 0 || exp === 3) return 'super_expedite';
     if (low.indexOf('return') >= 0 || act === 2) return 'return';
     if (low.indexOf('expedite') >= 0 || exp === 2) return 'expedite';
@@ -3299,7 +3299,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.39</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.40</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5729,7 +5729,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.39');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.40');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5743,18 +5743,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.39');
+      subHtml = esc('Pesquisa de Pacotes • v6.40');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.39');
+      subHtml = esc('Single Inbound & Resolve • v6.40');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.39');
+        : esc('Separação & Bipagem • v6.40');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.39');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.40');
     }
 
     var h = '';
@@ -5859,7 +5859,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.39</span>'
+      + '<span>SPX Mobile v6.40</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
