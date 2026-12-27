@@ -608,7 +608,7 @@
     // Order Management
     brIn: '', brId: '', brTab: 'flow',
     brInfo: null, brTrack: null, brTrade: null, brEha: null, brMeas: null, brSla: null, brSp: null, brRec: null, brEpooh: null,
-    brSens: {}, brSkuNames: {}, brCluster: '', _stationClusterCache: {},
+    brSens: {}, brSkuNames: {}, brCluster: '', brAtInfo: null, _stationClusterCache: {},
     brRecent: [], brHistOpen: false, brExp: {}, brAllExp: false, brRev: true, brPathOpen: false,
     homeBr: '',
     // EAH
@@ -2429,6 +2429,33 @@
     return s;
   }
 
+  function findAssigningOperator(rawList, atId) {
+    var best = null;
+    var atUp = String(atId || '').toUpperCase();
+    (function walk(arr) {
+      (arr || []).forEach(function (n) {
+        if (!n) return;
+        var stCodeN = n.status != null ? n.status : n.tracking_status;
+        var nm = String(n.tracking_name || trName(stCodeN) || '').toLowerCase();
+        var msg = String(n.message || '').toLowerCase();
+        var isAsg = nm.indexOf('assigning') >= 0 || msg.indexOf('added into assignment task') >= 0 || msg.indexOf('adding into assignment task') >= 0 || msg.indexOf('adicionado à assignment task') >= 0 || (nm.indexOf('assign') >= 0 && msg.indexOf('assignment task') >= 0);
+        if (isAsg) {
+          var op = cleanMovOp(n.operator);
+          if (op && op !== 'Sistema SPX' && op !== 'Roteirização Automática') {
+            var matchAt = !atUp || String(n.message || '').toUpperCase().indexOf(atUp) >= 0;
+            var ts = Number(n.timestamp || 0);
+            if (!best || (matchAt && !best.matchAt) || (matchAt === best.matchAt && ts >= best.ts)) {
+              best = { op: op, ts: ts, matchAt: matchAt };
+            }
+          }
+        }
+        walk(n.children);
+        walk(n.event_children);
+      });
+    })(rawList);
+    return best ? best.op : '';
+  }
+
   function analyzeLastMovement(ev, fallbackStation, isFlutuante, missTs, missSt, missOp, missMsg) {
     if (isFlutuante && missTs) {
       return {
@@ -2774,18 +2801,40 @@
 
     // Bloco estruturado: Ultima Movimentacao (sem tintas ou pill-chips)
     if (mv) {
+      var isAssignMov = !!(String(mv.statusCode || '').toLowerCase().indexOf('assign') >= 0 || String(stTxt || '').toLowerCase().indexOf('assign') >= 0);
+      if (isAssignMov) {
+        if (!mv.op || mv.op === 'Sistema SPX' || mv.op === 'Roteirização Automática') {
+          var asgOp = findAssigningOperator(rawList, mv.at);
+          if (!asgOp && S.brAtInfo && (!mv.at || !S.brAtInfo.atId || S.brAtInfo.atId === mv.at)) {
+            asgOp = S.brAtInfo.operator || '';
+          }
+          if (asgOp) mv.op = asgOp;
+        }
+        if (!mv.driver && S.brAtInfo && (!mv.at || !S.brAtInfo.atId || S.brAtInfo.atId === mv.at)) {
+          mv.driver = S.brAtInfo.driverName || '';
+          if (!mv.driverId && S.brAtInfo.driverId) mv.driverId = S.brAtInfo.driverId;
+        }
+      }
       var movLines = [];
       if (mv.at) movLines.push({ k: 'AT', v: '<span class="xcopy-val" data-cp="' + esc(mv.at) + '" title="Copiar AT">' + esc(mv.at) + ' ' + svgCopy + '</span>' });
       if (mv.to) movLines.push({ k: 'TO', v: '<span class="xcopy-val" data-cp="' + esc(mv.to) + '" title="Copiar TO">' + esc(mv.to) + ' ' + svgCopy + '</span>' });
       if (mv.lh) movLines.push({ k: 'Linehaul', v: esc(mv.lh) });
       if (mv.pt) movLines.push({ k: 'Coleta', v: esc(mv.pt) });
       if (mv.staging) movLines.push({ k: 'Staging', v: esc(mv.staging) });
-      if (mv.driver || mv.driverId || mv.phone) {
-        if (mv.driver) movLines.push({ k: 'Motorista', v: esc(mv.driver) });
-        if (mv.driverId) movLines.push({ k: 'ID Motorista', v: '<span class="xcopy-val" data-cp="' + esc(mv.driverId) + '" title="Copiar ID">' + esc(mv.driverId) + ' ' + svgCopy + '</span>' });
-        if (mv.phone) movLines.push({ k: 'Telefone', v: '<span class="xcopy-val" data-cp="' + esc(mv.phone) + '" title="Copiar telefone">' + esc(mv.phone) + ' ' + svgCopy + '</span>' });
+      if (isAssignMov) {
+        if (mv.op) movLines.push({ k: 'Operador', v: esc(mv.op) });
+        if (mv.driver || mv.driverId) {
+          var drvTxt = (mv.driver || '-') + (mv.driverId ? ' [' + mv.driverId + ']' : '');
+          movLines.push({ k: 'Driver', v: esc(drvTxt) });
+        }
+      } else {
+        if (mv.driver || mv.driverId || mv.phone) {
+          if (mv.driver) movLines.push({ k: 'Motorista', v: esc(mv.driver) });
+          if (mv.driverId) movLines.push({ k: 'ID Motorista', v: '<span class="xcopy-val" data-cp="' + esc(mv.driverId) + '" title="Copiar ID">' + esc(mv.driverId) + ' ' + svgCopy + '</span>' });
+          if (mv.phone) movLines.push({ k: 'Telefone', v: '<span class="xcopy-val" data-cp="' + esc(mv.phone) + '" title="Copiar telefone">' + esc(mv.phone) + ' ' + svgCopy + '</span>' });
+        }
+        if (mv.op) movLines.push({ k: 'Operador', v: esc(mv.op) });
       }
-      if (mv.op) movLines.push({ k: 'Operador', v: esc(mv.op) });
 
       h += '<div class="xmov-sec">'
         + '<div class="xrw" style="margin-bottom:6px;">'
@@ -5489,7 +5538,7 @@
     S.mod = 'order'; S.brId = clean; S.brIn = ''; S.er = '';
     if (!isSame) {
       S.brTab = 'flow'; S.brExp = {}; S.brAllExp = false; S.brRev = true; S.brPathOpen = false;
-      S.brSens = {}; S.brSkuNames = {}; S.brCluster = ''; S.ld = true;
+      S.brSens = {}; S.brSkuNames = {}; S.brCluster = ''; S.brAtInfo = null; S.ld = true;
       if (S.brRecent.indexOf(clean) < 0) { S.brRecent.unshift(clean); if (S.brRecent.length > 8) S.brRecent.pop(); }
       draw({ nav: true });
     }
@@ -5518,6 +5567,50 @@
           draw({ silent: true });
         }
       });
+
+      // Se estiver em Assigning ou Assigned, busca Driver da AT e Operador que bipou a AT
+      (function resolveAssignAtInfo() {
+        var trkList = (S.brTrack && S.brTrack.tracking_list) || [];
+        var lm = findNewestTrackingEvent(trkList);
+        var lmMsg = String((lm && lm.message) || '');
+        var lmSt = String((lm && (lm.tracking_name || trName(lm.status))) || '').toLowerCase();
+        var trkSt = S.brTrack && S.brTrack.display_status != null ? S.brTrack.display_status : (S.brInfo && S.brInfo.basic_info && S.brInfo.basic_info.status);
+        var trkStTxt = String(trName(trkSt) || ordName(trkSt) || '').toLowerCase();
+        var isAsg = lmSt.indexOf('assign') >= 0 || trkStTxt.indexOf('assign') >= 0;
+        if (!isAsg) return;
+        var atM = lmMsg.match(/\b(AT[0-9A-Z]{6,})\b/i);
+        var atId = atM ? atM[1].toUpperCase() : '';
+        var trkOp = findAssigningOperator(trkList, atId);
+        var body = atId ? { assignment_task_id: atId, pageno: 1, count: 5, search_type: 3 } : { shipment_id: clean, pageno: 1, count: 5, search_type: 3 };
+        api('/spx_delivery/admin/assignment/assignment_task/search/v2', { method: 'POST', body: body }).then(function (atData) {
+          var lst = (atData && atData.list) || [];
+          var row = lst.find(function (x) { return !atId || String(x.assignment_task_id || '').toUpperCase() === atId; }) || lst[0];
+          if (!row) return null;
+          var foundAt = String(row.assignment_task_id || atId || '').toUpperCase();
+          var drvName = row.driver_name || '';
+          var drvId = row.driver_id || '';
+          var opName = trkOp || cleanMovOp(row.scan_operator || row.operator || row.creator || '');
+          if (opName === 'Sistema SPX' || opName === 'Roteirização Automática') opName = '';
+          if (!opName && foundAt) {
+            return api('/spx_delivery/admin/assignment/assignment_task/detail/order/search?assignment_task_id=' + encodeURIComponent(foundAt) + '&shipment_id=' + q + '&pageno=1&count=10')
+              .then(function (od) {
+                var ol = (od && od.list) || [];
+                var ord = ol.find(function (o) { return String(o.shipment_id || '').toUpperCase() === clean; }) || ol[0];
+                var oOp = ord ? cleanMovOp(ord.scan_operator || ord.operator || ord.creator || '') : '';
+                if (oOp === 'Sistema SPX' || oOp === 'Roteirização Automática') oOp = '';
+                return { atId: foundAt, driverName: drvName, driverId: drvId, operator: oOp };
+              }).catch(function () {
+                return { atId: foundAt, driverName: drvName, driverId: drvId, operator: '' };
+              });
+          }
+          return { atId: foundAt, driverName: drvName, driverId: drvId, operator: opName };
+        }).then(function (info) {
+          if (info && S.mod === 'order' && S.brId === clean) {
+            S.brAtInfo = info;
+            draw({ silent: true });
+          }
+        }).catch(function () {});
+      })();
 
       // Carrega automaticamente campos sensiveis permitidos (State, City, Neighborhood, SKU Name, Seller)
       var trd = S.brTrade || {};
