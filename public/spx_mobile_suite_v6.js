@@ -405,6 +405,12 @@
   var css = '#spx-suite-v6{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;background:#F5F6F8;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-font-smoothing:antialiased;}'
     + '#spx-suite-v6 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}'
     + '@keyframes sxFadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}'
+    + '@keyframes sxPushIn{from{opacity:0;transform:translateX(18px);}to{opacity:1;transform:translateX(0);}}'
+    + '@keyframes sxPopIn{from{opacity:0;transform:translateX(-16px);}to{opacity:1;transform:translateX(0);}}'
+    + '@keyframes sxHomeIn{from{opacity:0;transform:scale(.985);}to{opacity:1;transform:scale(1);}}'
+    + '@keyframes sxHdrPush{from{opacity:0;transform:translateX(10px);}to{opacity:1;transform:translateX(0);}}'
+    + '@keyframes sxHdrPop{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:translateX(0);}}'
+    + '@keyframes sxModalIn{from{opacity:0;transform:translateY(10px) scale(.98);}to{opacity:1;transform:translateY(0) scale(1);}}'
     + '@keyframes sxTileIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}'
     + '@keyframes sxDrop{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:translateY(0);}}'
     + '@keyframes sxPulse{0'+P+',100'+P+'{opacity:1;transform:scale(1);}50'+P+'{opacity:.45;transform:scale(.82);}}'
@@ -536,6 +542,13 @@
     + '.xdrw-it{width:100'+P+';border:none;background:transparent;color:#D1D5DB;padding:11px 14px;font-family:inherit;font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;border-left:3px solid transparent;transition:background-color 140ms ease,color 140ms ease;}'
     + '.xdrw-it:active{background:#262C37;}.xdrw-it.on{background:#2A313D;color:#FFFFFF;font-weight:600;border-left-color:#E03E23;}'
     + '.xdrw-ft{padding:10px 14px;border-top:1px solid #2A313D;font-size:11px;color:#6B7280;display:flex;align-items:center;justify-content:space-between;}'
+    + '.xanim-push{animation:sxPushIn 220ms cubic-bezier(.16,1,.3,1) both;}'
+    + '.xanim-pop{animation:sxPopIn 200ms cubic-bezier(.16,1,.3,1) both;}'
+    + '.xanim-home{animation:sxHomeIn 200ms cubic-bezier(.16,1,.3,1) both;}'
+    + '.xh-push{animation:sxHdrPush 180ms cubic-bezier(.16,1,.3,1) both;}'
+    + '.xh-pop{animation:sxHdrPop 180ms cubic-bezier(.16,1,.3,1) both;}'
+    + '.xsg{position:relative;}'
+    + '.xsg-line{position:absolute;bottom:0;left:0;height:2px;background:#E03E23;transition:transform 220ms cubic-bezier(.16,1,.3,1),width 220ms cubic-bezier(.16,1,.3,1);pointer-events:none;}'
     + '@media (prefers-reduced-motion:reduce){#spx-suite-v6 *{animation:none!important;transition:none!important;}}';
 
   var stEl = document.createElement('style');
@@ -4225,9 +4238,11 @@
       hd.style.display = 'flex';
       topBg.style.display = 'none';
       bd.className = 'xbd';
+      var dir = (opts && opts.dir) ? opts.dir : 'push';
+      var hCls = isNav ? (dir === 'pop' ? 'xh-pop' : 'xh-push') : '';
       hd.innerHTML = '<div class="xhl"><button class="xb" id="sxbk" aria-label="Voltar" style="padding:6px 8px;">' + svgBack + '</button>'
         + '<button class="xb" id="sxmenu" aria-label="Menu" style="padding:6px 8px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>'
-        + '<div style="min-width:0;"><div class="xt">' + esc(ttl) + '</div><div class="xs">' + subHtml + '</div></div></div>'
+        + '<div class="' + hCls + '" style="min-width:0;"><div class="xt">' + esc(ttl) + '</div><div class="xs">' + subHtml + '</div></div></div>'
         + '<div class="xa"><button class="xb" id="sxhomebtn" aria-label="Início">' + svgHome + '</button><button class="xb" id="sxrf" aria-label="Atualizar">' + svgRef + '</button>' + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar">' + svgCls + '</button>') + '</div>';
       var menuBtn = hd.querySelector('#sxmenu');
       if (menuBtn) menuBtn.onclick = openDrawer;
@@ -4237,14 +4252,27 @@
     bd.innerHTML = h;
     if (isNav) {
       bd.scrollTop = (opts && opts.keepScroll != null) ? opts.keepScroll : 0;
-      bd.classList.remove('xanim-in');
+      var animCls = isHome ? 'xanim-home' : ((opts && opts.dir === 'pop') ? 'xanim-pop' : 'xanim-push');
+      bd.classList.remove('xanim-in', 'xanim-push', 'xanim-pop', 'xanim-home');
       void bd.offsetWidth;
-      bd.classList.add('xanim-in');
+      bd.classList.add(animCls);
     } else {
       bd.scrollTop = prevScroll;
     }
 
     bindEvents();
+    root.querySelectorAll('.xsg').forEach(function (bar) {
+      var on = bar.querySelector('.xsgb.on');
+      if (!on) return;
+      var ln = bar.querySelector('.xsg-line');
+      if (!ln) {
+        ln = document.createElement('div');
+        ln.className = 'xsg-line';
+        bar.appendChild(ln);
+      }
+      ln.style.width = on.offsetWidth + 'px';
+      ln.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+    });
   }
 
   var drwEdge = document.createElement('div');
