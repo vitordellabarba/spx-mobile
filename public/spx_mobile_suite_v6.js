@@ -522,6 +522,20 @@
     + '.xfl-lbl{font-size:11px;font-weight:500;color:#6B7280;margin-bottom:4px;display:block;}'
     + '.xsel{width:100'+P+';padding:8px 10px;min-height:38px;border-radius:6px;border:1px solid #DCDFE6;background:#FFFFFF;color:#111827;font-size:16px;outline:none;transition:border-color .16s ease;}'
     + '.xts{position:fixed;bottom:24px;left:24px;right:24px;max-width:420px;margin:0 auto;text-align:center;background:#1C2434;color:#FFFFFF;padding:10px 16px;border-radius:6px;font-size:12px;font-weight:500;z-index:2147483647;display:none;}.xts.show{display:block;animation:sxToastIn .18s cubic-bezier(.22,1,.36,1);}'
+    + '.xdrw-edge{position:fixed;top:0;left:0;bottom:0;width:18px;z-index:2147483640;touch-action:pan-y;}'
+    + '.xdrw-bd{position:fixed;inset:0;background:rgba(17,24,39,.48);z-index:2147483644;opacity:0;pointer-events:none;transition:opacity 220ms cubic-bezier(.16,1,.3,1);}'
+    + '.xdrw-bd.open{opacity:1;pointer-events:auto;}.xdrw-bd.dragging{transition:none;}'
+    + '.xdrw{position:fixed;top:0;left:0;bottom:0;width:264px;max-width:82vw;background:#1D222B;color:#D1D5DB;z-index:2147483645;transform:translateX(-100'+P+');transition:transform 240ms cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column;border-right:1px solid #2A313D;touch-action:pan-y;user-select:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}'
+    + '.xdrw.open{transform:translateX(0);}.xdrw.dragging{transition:none;}'
+    + '.xdrw-hd{padding:14px 14px 12px;border-bottom:1px solid #2A313D;background:#181C24;}'
+    + '.xdrw-brand{display:flex;align-items:center;justify-content:space-between;gap:8px;}'
+    + '.xdrw-logo{font-size:16px;font-weight:800;color:#FFFFFF;letter-spacing:-0.2px;}.xdrw-logo span{color:#E03E23;font-style:italic;}'
+    + '.xdrw-live{font-size:9.5px;font-weight:800;background:#E03E23;color:#FFFFFF;padding:2px 5px;border-radius:3px;letter-spacing:0.4px;}'
+    + '.xdrw-st{margin-top:8px;font-size:12px;color:#9CA3AF;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+    + '.xdrw-nav{flex:1;overflow-y:auto;padding:8px 0;}'
+    + '.xdrw-it{width:100'+P+';border:none;background:transparent;color:#D1D5DB;padding:11px 14px;font-family:inherit;font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;border-left:3px solid transparent;transition:background-color 140ms ease,color 140ms ease;}'
+    + '.xdrw-it:active{background:#262C37;}.xdrw-it.on{background:#2A313D;color:#FFFFFF;font-weight:600;border-left-color:#E03E23;}'
+    + '.xdrw-ft{padding:10px 14px;border-top:1px solid #2A313D;font-size:11px;color:#6B7280;display:flex;align-items:center;justify-content:space-between;}'
     + '@media (prefers-reduced-motion:reduce){#spx-suite-v6 *{animation:none!important;transition:none!important;}}';
 
   var stEl = document.createElement('style');
@@ -1779,7 +1793,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.26</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.27</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -4168,7 +4182,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.26');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.27');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -4182,15 +4196,15 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.26');
+      subHtml = esc('Pesquisa de Pacotes • v6.27');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.26');
+      subHtml = esc('Single Inbound & Resolve • v6.27');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.26');
+        : esc('Separação & Bipagem • v6.27');
     }
 
     var h = '';
@@ -4212,8 +4226,11 @@
       topBg.style.display = 'none';
       bd.className = 'xbd';
       hd.innerHTML = '<div class="xhl"><button class="xb" id="sxbk" aria-label="Voltar" style="padding:6px 8px;">' + svgBack + '</button>'
+        + '<button class="xb" id="sxmenu" aria-label="Menu" style="padding:6px 8px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>'
         + '<div style="min-width:0;"><div class="xt">' + esc(ttl) + '</div><div class="xs">' + subHtml + '</div></div></div>'
         + '<div class="xa"><button class="xb" id="sxhomebtn" aria-label="Início">' + svgHome + '</button><button class="xb" id="sxrf" aria-label="Atualizar">' + svgRef + '</button>' + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar">' + svgCls + '</button>') + '</div>';
+      var menuBtn = hd.querySelector('#sxmenu');
+      if (menuBtn) menuBtn.onclick = openDrawer;
     }
 
     var prevScroll = bd.scrollTop;
@@ -4229,6 +4246,144 @@
 
     bindEvents();
   }
+
+  var drwEdge = document.createElement('div');
+  drwEdge.className = 'xdrw-edge';
+  var drwBd = document.createElement('div');
+  drwBd.className = 'xdrw-bd';
+  var drwEl = document.createElement('aside');
+  drwEl.className = 'xdrw';
+  drwEl.setAttribute('aria-label', 'Menu lateral');
+  root.appendChild(drwEdge);
+  root.appendChild(drwBd);
+  root.appendChild(drwEl);
+  var drwOpen = false;
+
+  var DRW_ITEMS = [
+    { mod: 'home', label: 'Início', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>' },
+    { mod: 'audit', label: 'Audit Management', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>' },
+    { mod: 'order', label: 'Order Tracking', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' },
+    { mod: 'eah', label: 'Exception Handling', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' },
+    { mod: 'parcel', label: 'Parcel Sweeper', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.3L12 12l8.7-4.7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>' }
+  ];
+
+  function renderDrawer() {
+    drwEl.innerHTML = '<div class="xdrw-hd">'
+      + '<div class="xdrw-brand">'
+      + '<div class="xdrw-logo">Shopee <span>XPRESS</span></div>'
+      + '<span class="xdrw-live">LIVE</span>'
+      + '</div>'
+      + '<div class="xdrw-st">' + esc(S.stationName || 'LM Hub_CE_Fortaleza-02') + '</div>'
+      + '</div>'
+      + '<nav class="xdrw-nav">'
+      + DRW_ITEMS.map(function (it) {
+        var on = S.mod === it.mod ? ' on' : '';
+        return '<button type="button" class="xdrw-it' + on + '" data-dmod="' + it.mod + '">' + it.ico + '<span>' + esc(it.label) + '</span></button>';
+      }).join('')
+      + '</nav>'
+      + '<div class="xdrw-ft">'
+      + '<span>SPX Mobile v6.27</span>'
+      + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
+      + '</div>';
+    drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
+      btn.onclick = function () {
+        var m = btn.getAttribute('data-dmod');
+        closeDrawer();
+        if (m === S.mod) return;
+        if (m === 'home') {
+          if (S.mod === 'eah' && S.eahStep === 'resolve' && !S.eahEo.isRealDone) {
+            confirmLeaveEah(function () { S.mod = 'home'; render({ isNav: true }); });
+          } else { S.mod = 'home'; render({ isNav: true }); }
+        } else if (m === 'audit') {
+          S.mod = 'audit'; S.av = 't'; render({ isNav: true });
+          if (typeof loadTasks === 'function') loadTasks(true);
+        } else if (m === 'order') {
+          S.mod = 'order'; render({ isNav: true });
+        } else if (m === 'eah') {
+          S.mod = 'eah'; render({ isNav: true });
+        } else if (m === 'parcel') {
+          S.mod = 'parcel'; S.psView = 'tasks'; render({ isNav: true });
+          if (typeof loadParcelTasks === 'function') loadParcelTasks(true);
+        }
+      };
+    });
+    var clsBtn = drwEl.querySelector('#sx-drw-cls');
+    if (clsBtn) clsBtn.onclick = closeDrawer;
+  }
+
+  function openDrawer() {
+    renderDrawer();
+    drwOpen = true;
+    drwEl.style.transform = '';
+    drwBd.style.opacity = '';
+    drwEl.classList.add('open');
+    drwBd.classList.add('open');
+  }
+
+  function closeDrawer() {
+    drwOpen = false;
+    drwEl.style.transform = '';
+    drwBd.style.opacity = '';
+    drwEl.classList.remove('open');
+    drwBd.classList.remove('open');
+  }
+
+  drwBd.onclick = closeDrawer;
+
+  (function bindDrawerSwipe() {
+    var startX = 0, startY = 0, dragging = false, mode = '';
+    var W = 264;
+    function onStart(e, m) {
+      var pt = e.touches ? e.touches[0] : e;
+      startX = pt.clientX;
+      startY = pt.clientY;
+      mode = m;
+      dragging = false;
+      if (m === 'open') renderDrawer();
+    }
+    function onMove(e) {
+      if (!mode) return;
+      var pt = e.touches ? e.touches[0] : e;
+      var dx = pt.clientX - startX;
+      var dy = pt.clientY - startY;
+      if (!dragging) {
+        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) { mode = ''; return; }
+        if (Math.abs(dx) < 6) return;
+        dragging = true;
+        drwEl.classList.add('dragging');
+        drwBd.classList.add('dragging');
+        drwBd.style.pointerEvents = 'auto';
+      }
+      var pct = mode === 'open'
+        ? Math.max(0, Math.min(1, dx / W))
+        : Math.max(0, Math.min(1, 1 + dx / W));
+      drwEl.style.transform = 'translateX(' + ((pct - 1) * 100).toFixed(1) + P + ')';
+      drwBd.style.opacity = (pct * 1).toFixed(2);
+    }
+    function onEnd(e) {
+      if (!mode) return;
+      var wasDragging = dragging;
+      var pt = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : e;
+      var dx = pt.clientX - startX;
+      drwEl.classList.remove('dragging');
+      drwBd.classList.remove('dragging');
+      drwBd.style.pointerEvents = '';
+      if (wasDragging) {
+        if (mode === 'open') { if (dx > 64) openDrawer(); else closeDrawer(); }
+        else { if (dx < -64) closeDrawer(); else openDrawer(); }
+      }
+      mode = '';
+      dragging = false;
+    }
+    drwEdge.addEventListener('touchstart', function (e) { if (!drwOpen) onStart(e, 'open'); }, { passive: true });
+    drwEdge.addEventListener('mousedown', function (e) { if (!drwOpen) onStart(e, 'open'); });
+    drwEl.addEventListener('touchstart', function (e) { if (drwOpen) onStart(e, 'close'); }, { passive: true });
+    drwEl.addEventListener('mousedown', function (e) { if (drwOpen) onStart(e, 'close'); });
+    window.addEventListener('touchmove', onMove, { passive: true });
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('touchend', onEnd);
+    window.addEventListener('mouseup', onEnd);
+  })();
 
   function showPrintModal(atId, url) {
     var old = document.getElementById('spx-print-modal');
