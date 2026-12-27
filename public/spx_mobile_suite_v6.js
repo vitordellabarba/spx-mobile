@@ -1779,7 +1779,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.25</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.26</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -2150,25 +2150,23 @@
         } else if (!aaLoaded) {
           h += '<div class="xc" style="text-align:center;color:#858C97;padding:20px 12px;">Toque em Atualizar para comparar esta AT.</div>';
         } else {
-          var aaTone = S.aaList.length > 0 ? 'cer' : 'cok';
+          var pendCnt = S.aaList.filter(function (x) { return !x._eahDone; }).length;
+          var aaTone = pendCnt > 0 ? 'cer' : 'cok';
           h += '<div class="xc" style="padding:10px 12px;margin-bottom:8px;">'
             + '<div class="xstat" style="grid-template-columns:repeat(3,1fr);margin-top:0;padding-top:0;border-top:0;">'
-            + '<div class="xstat-i"><div class="xkl">Delivery (Assigned)</div><div class="xkv">' + S.aaDelivTotal + '</div></div>'
-            + '<div class="xstat-i"><div class="xkl">Audit (OK / ADD)</div><div class="xkv">' + S.aaAuditValid + '</div></div>'
-            + '<div class="xstat-i"><div class="xkl">Divergência</div><div class="xkv ' + aaTone + '">' + S.aaList.length + '</div></div>'
+            + '<div class="xstat-i"><div class="xkl">Delivery Assignment</div><div class="xkv">' + S.aaDelivTotal + '</div></div>'
+            + '<div class="xstat-i"><div class="xkl">Audit Management</div><div class="xkv">' + S.aaAuditValid + '</div></div>'
+            + '<div class="xstat-i"><div class="xkl">Divergência</div><div class="xkv ' + aaTone + '">' + pendCnt + '</div></div>'
             + '</div>'
             + (S.aaSync ? '<div style="margin-top:6px;font-size:11px;color:#858C97;text-align:right;font-variant-numeric:tabular-nums;">Atualizado ' + esc(S.aaSync) + '</div>' : '')
             + '</div>';
 
           var aaq = S.pq.trim().toLowerCase();
           var aaShown = S.aaList.filter(function (o) { return !aaq || (o.shipment_id || '').toLowerCase().indexOf(aaq) >= 0; });
-          if (S.aaList.length === 0) {
-            h += '<div class="xc" style="text-align:center;color:#047857;padding:18px 12px;font-weight:500;">Nenhum BR pendente de remoção nesta AT.</div>';
-          } else {
-            h += '<div style="display:flex;gap:8px;margin-bottom:8px;">'
-              + '<button class="xb" id="sxaa-cpall" style="flex:1;min-height:38px;font-size:12.5px;">Copiar todos (' + S.aaList.length + ')</button>'
-              + '<button class="xb xbo" data-aa-qr="' + esc(aaShown[0] ? aaShown[0].shipment_id : S.aaList[0].shipment_id) + '" style="min-height:38px;padding:0 14px;font-size:12.5px;">Abrir QR</button>'
-              + '</div>';
+          if (S.aaList.length === 0 || pendCnt === 0) {
+            h += '<div class="xc" style="text-align:center;color:#0F7B45;padding:18px 12px;font-weight:500;">Nenhum BR pendente de remoção nesta AT.</div>';
+          }
+          if (S.aaList.length > 0) {
             if (!aaShown.length) {
               h += '<div class="xc" style="text-align:center;color:#858C97;">Nenhum BR encontrado no filtro.</div>';
             } else {
@@ -2176,15 +2174,36 @@
               aaShown.forEach(function (o) {
                 var asi = aaStatusInfo(o);
                 var jTxt = o.journey_type === 2 ? 'Return' : 'Forward';
-                h += '<div class="xrow tp" data-br="' + esc(o.shipment_id) + '">'
+                var isBusy = !!o._eahBusy;
+                var isDone = !!o._eahDone;
+                var isErr = !!o._eahErr;
+                var badgeHtml = isDone
+                  ? '<span class="xg gok">Removido (EAH)</span>'
+                  : (isBusy
+                    ? '<span class="xg gwn">Removendo...</span>'
+                    : (isErr
+                      ? '<span class="xg ger">Falha ao remover</span>'
+                      : '<span class="xg g' + asi[1] + '">' + esc(asi[0]) + '</span>'));
+                var inf = o._aaInfo;
+                h += '<div class="xrow">'
                   + '<div class="xrw">'
                   + '<span class="xbr-id" data-cp="' + esc(o.shipment_id) + '" title="Copiar BR">' + esc(o.shipment_id) + ' <span style="color:#858C97;">' + svgCopy + '</span></span>'
-                  + '<div style="display:flex;gap:6px;align-items:center;">'
-                  + '<span class="xg g' + asi[1] + '">' + esc(asi[0]) + '</span>'
-                  + '<button type="button" class="xcp" data-aa-qr="' + esc(o.shipment_id) + '" style="font-weight:600;color:#111827;">QR</button>'
-                  + '<span class="xlink">View</span></div>'
+                  + badgeHtml
                   + '</div>'
-                  + '<div class="xmt">' + (o.sequence != null ? ('Seq ' + esc(o.sequence) + ' &bull; ') : '') + jTxt + (o.ops_info ? (' &bull; ' + esc(o.ops_info)) : '') + '</div>'
+                  + '<div class="xmt">' + (o.sequence != null ? ('Seq ' + esc(o.sequence) + ' &bull; ') : '') + jTxt + (inf && inf.prevStatus ? (' &bull; Anterior: <b>' + esc(inf.prevStatus) + '</b>') : (o.ops_info ? (' &bull; ' + esc(o.ops_info)) : '')) + '</div>'
+                  + (inf && inf.assigningTime ? '<div class="xmt">Assigning: <b>' + esc(inf.assigningTime) + '</b>' + (inf.duringConf ? ' (na conferência)' : '') + (inf.originLine ? (' &bull; <b>' + esc(inf.originLine) + '</b>') : '') + '</div>' : '')
+                  + (isBusy ? '<div class="xmt cwn" style="font-weight:500;">' + esc(o._eahStep || 'Processando...') + '</div>' : '')
+                  + (isDone ? '<div class="xmt cok" style="font-weight:500;">Erro operacional concluído (EO ' + esc(o._eahEoId || '-') + ')</div>' : '')
+                  + (isErr ? '<div class="xmt cer" style="font-weight:500;">' + esc(o._eahErr) + '</div>' : '')
+                  + '<div class="xrw" style="margin-top:8px;">'
+                  + '<div style="display:flex;gap:6px;">'
+                  + '<button type="button" class="xcp" data-aa-qr="' + esc(o.shipment_id) + '" style="font-weight:600;color:#111827;">QR</button>'
+                  + '<button type="button" class="xcp" data-br="' + esc(o.shipment_id) + '">Fluxograma</button>'
+                  + '</div>'
+                  + (isDone
+                    ? '<span class="xmt cok" style="margin:0;font-weight:600;">Concluído</span>'
+                    : '<button type="button" class="xcp" data-aa-rm="' + esc(o.shipment_id) + '" ' + (isBusy ? 'disabled ' : '') + 'style="background:#FFF2F0;border-color:#FFCCC7;color:#CF1322;font-weight:600;">' + (isBusy ? 'Aguarde...' : (isErr ? 'Tentar novamente' : 'Remover (EAH)')) + '</button>')
+                  + '</div>'
                   + '</div>';
               });
               h += '</div>';
@@ -4149,7 +4168,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.25');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.26');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -4163,15 +4182,15 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.25');
+      subHtml = esc('Pesquisa de Pacotes • v6.26');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.25');
+      subHtml = esc('Single Inbound & Resolve • v6.26');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.25');
+        : esc('Separação & Bipagem • v6.26');
     }
 
     var h = '';
@@ -4299,6 +4318,14 @@
       e.onclick = function (ev) {
         ev.stopPropagation();
         showAutoAddQrModal(e.getAttribute('data-aa-qr'));
+      };
+    });
+    root.querySelectorAll('[data-aa-rm]').forEach(function (e) {
+      e.onclick = function (ev) {
+        ev.stopPropagation();
+        var br = e.getAttribute('data-aa-rm');
+        var item = (S.aaList || []).find(function (x) { return x && x.shipment_id === br; });
+        if (item && !item._eahBusy && !item._eahDone) openAaRemoveConfirm(item);
       };
     });
     root.querySelectorAll('[data-brt]').forEach(function (e) { e.onclick = function () { S.brTab = e.getAttribute('data-brt'); draw(); }; });
@@ -4904,10 +4931,133 @@
       S.aaLd = false;
       S.aaErr = '';
       draw({ silent: true });
+      enrichAutoAddOrigins(extras, atId);
     }).catch(function (e) {
       if (!S.r || S.r.target_id !== atId) return;
       S.aaLd = false;
       S.aaErr = e && e.message ? e.message : 'Falha na requisição';
+      draw({ silent: true });
+    });
+  }
+
+  function enrichAutoAddOrigins(extras, atId) {
+    if (!extras || !extras.length) return;
+    var rObj = S.r || {};
+    var confStart = Number(rObj.validation_start_time || rObj.start_time || 0);
+    var confEnd = Number(rObj.validation_end_time || rObj.end_time || 0);
+    var queue = extras.slice(0, 15);
+    var idx = 0;
+    function next() {
+      if (idx >= queue.length || !S.r || S.r.target_id !== atId || S.mod !== 'audit' || S.av !== 'd' || S.pt !== 'A') return;
+      var item = queue[idx++];
+      if (!item || item._aaInfo) { next(); return; }
+      api('/api/fleet_order/order/detail/tracking?shipment_id=' + encodeURIComponent(item.shipment_id)).then(function (trk) {
+        var list = (trk && trk.tracking_list) || [];
+        var asgIdx = -1;
+        for (var i = 0; i < list.length; i++) {
+          var ev = list[i];
+          var nm = String((ev && (ev.tracking_name || trName(ev.status))) || '').toLowerCase();
+          if (Number(ev && ev.status) === 1 || nm.indexOf('assigning') >= 0) {
+            asgIdx = i;
+            break;
+          }
+        }
+        if (asgIdx >= 0) {
+          var asgEv = list[asgIdx];
+          var prevEv = list[asgIdx + 1] || null;
+          var ts = Number(asgEv.timestamp || asgEv.operator_time || 0);
+          var prevNm = prevEv ? String(prevEv.tracking_name || trName(prevEv.status) || '-') : '-';
+          var op = prevEv ? String(prevEv.operator || asgEv.operator || '').replace(/@.*$/, '') : '';
+          var lowPrev = prevNm.toLowerCase();
+          var originLine = '';
+          if (lowPrev.indexOf('parcel') >= 0) {
+            originLine = 'Parcel Sweeper' + (op ? (' (' + op + ')') : '');
+          } else if (lowPrev.indexOf('eha') >= 0 || lowPrev.indexOf('exception') >= 0 || lowPrev.indexOf('reason') >= 0) {
+            originLine = 'EAH' + (op ? (' (' + op + ')') : '');
+          } else if (lowPrev.indexOf('received') >= 0) {
+            originLine = 'Received (Auto Add)';
+          } else if (op) {
+            originLine = prevNm + ' (' + op + ')';
+          } else {
+            originLine = prevNm;
+          }
+          var duringConf = !!(confStart && ts && ts >= confStart && (!confEnd || ts <= confEnd));
+          item._aaInfo = {
+            assigningTime: ts ? fdt(ts) : '',
+            prevStatus: prevNm,
+            originLine: originLine,
+            duringConf: duringConf
+          };
+          if (S.mod === 'audit' && S.av === 'd' && S.pt === 'A' && S.r && S.r.target_id === atId) {
+            draw({ silent: true });
+          }
+        }
+      }).catch(function () {}).finally(function () {
+        setTimeout(next, 250);
+      });
+    }
+    next();
+  }
+
+  function openAaRemoveConfirm(item) {
+    var old = document.getElementById('sx-aa-rm-modal');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var m = document.createElement('div');
+    m.id = 'sx-aa-rm-modal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+    m.innerHTML = '<div style="width:100%;max-width:340px;background:#FFFFFF;border-radius:10px;padding:18px 16px 14px;box-shadow:0 16px 40px rgba(0,0,0,.22);">'
+      + '<div style="font-size:16px;font-weight:700;color:#111827;margin-bottom:6px;">Remover pacote via EAH?</div>'
+      + '<div style="font-size:13px;color:#4B5563;line-height:1.45;margin-bottom:14px;">'
+      + 'O pacote <b>' + esc(item.shipment_id) + '</b> será registrado no EAH com o motivo <b>Erro operacional (pacote sem necessidade de tratativa)</b> e concluído automaticamente para sair da rota.'
+      + '</div>'
+      + '<div style="display:flex;gap:8px;">'
+      + '<button type="button" id="sx-aarm-no" class="xb" style="flex:1;min-height:40px;">Cancelar</button>'
+      + '<button type="button" id="sx-aarm-yes" class="xb xbo" style="flex:1.15;min-height:40px;">Confirmar</button>'
+      + '</div>'
+      + '</div>';
+    document.body.appendChild(m);
+    var closeFn = function () { if (m.parentNode) m.parentNode.removeChild(m); };
+    m.onclick = function (ev) { if (ev.target === m) closeFn(); };
+    var noBtn = m.querySelector('#sx-aarm-no');
+    var yesBtn = m.querySelector('#sx-aarm-yes');
+    if (noBtn) noBtn.onclick = closeFn;
+    if (yesBtn) yesBtn.onclick = function () { closeFn(); runAaEahRemoval(item); };
+  }
+
+  function runAaEahRemoval(item) {
+    if (!item || item._eahBusy || item._eahDone) return;
+    var br = item.shipment_id;
+    item._eahBusy = true;
+    item._eahErr = '';
+    item._eahStep = 'Registrando Erro operacional no EAH...';
+    draw({ silent: true });
+    api('/api/in-station/admin/common_site/eha/inbound', {
+      method: 'POST',
+      body: { shipment_id: br, reason_id: '26' }
+    }).then(function (d) {
+      var eo = (d && d.eo_info) || {};
+      item._eahEoId = eo.eo_id || '';
+      item._eahStep = 'Concluindo remoção da rota...';
+      draw({ silent: true });
+      return api('/api/in-station/admin/common_site/eha/resolve_reason', {
+        method: 'POST',
+        body: { shipment_id: br, reason_id: '26', fua_id: 0 }
+      });
+    }).then(function (d2) {
+      var neo = (d2 && d2.eo_info) || {};
+      if (neo.eo_id) item._eahEoId = neo.eo_id;
+      item._eahBusy = false;
+      item._eahDone = true;
+      item._eahStep = '';
+      triggerNativeHaptic('eah_resolve');
+      toast('Removido via EAH (Erro operacional)');
+      draw({ silent: true });
+    }).catch(function (e) {
+      item._eahBusy = false;
+      item._eahStep = '';
+      item._eahErr = e && e.message ? e.message : 'Falha ao remover via EAH';
+      triggerNativeHaptic('error');
+      toast('Erro EAH: ' + item._eahErr);
       draw({ silent: true });
     });
   }
