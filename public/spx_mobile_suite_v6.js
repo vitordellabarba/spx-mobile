@@ -1710,7 +1710,7 @@
       + '<span style="display:inline-flex;align-items:center;gap:6px;"><span>Bipados na sessão</span><span class="xg gnt" id="ps-cam-cnt" style="font-size:10.5px;">' + S.psFeed.length + '</span></span>'
       + '<span style="font-size:11.5px;font-weight:600;color:#E03E23;">Ver lista &#9652;</span>'
       + '</div>'
-      + '<div id="ps-cam-list" style="display:flex;flex-direction:column;gap:5px;"></div>'
+      + '<div id="ps-cam-list" style="display:flex;flex-direction:column;gap:4px;max-height:138px;overflow-y:auto;"></div>'
       + '</div></div>'
       + '<div class="xcam-v2-shbd" id="ps-sh-bd"></div>'
       + '<div class="xcam-v2-sheet" id="ps-sheet">'
@@ -1777,9 +1777,9 @@
           listEl.innerHTML = '<div style="font-size:11.5px;color:#6B7280;text-align:center;padding:6px 0;">Nenhum BR bipado ainda.</div>';
         } else {
           var pHtml = '';
-          S.psFeed.slice(0, 2).forEach(function (it, idx) {
+          S.psFeed.slice(0, 5).forEach(function (it, idx) {
             var c = PARCEL_CATS[it.cat] || PARCEL_CATS.delivery;
-            pHtml += '<div class="xcam-v2-srow' + (animateFirst && idx === 0 ? ' in' : '') + '" style="background:' + c.bg + ';border-color:' + c.bd + ';color:' + c.fg + ';">'
+            pHtml += '<div class="xcam-v2-srow' + (animateFirst && idx === 0 ? ' in' : '') + '" style="background:' + c.bg + ';border-color:' + c.bd + ';color:' + c.fg + ';padding:4px 8px;">'
               + '<span style="font-family:monospace;font-size:11.5px;font-weight:700;color:#111827;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(it.br) + '</span>'
               + '<span style="display:flex;align-items:center;gap:6px;flex-shrink:0;">'
               + '<span style="font-size:10px;color:#6B7280;font-variant-numeric:tabular-nums;">' + esc(it.ts || '') + '</span>'
@@ -2040,7 +2040,7 @@
 
     function handleHit(raw) {
       var val = extractCode(raw);
-      if (!val || !active) return false;
+      if (!val || !active || sheetOpen) return false;
       if (!isPrioritySpx(val)) {
         if (val === lastCandidate) lastCandidateCount++;
         else { lastCandidate = val; lastCandidateCount = 1; }
@@ -2522,7 +2522,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.30</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.31</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -4950,7 +4950,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.30');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.31');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -4964,15 +4964,15 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.30');
+      subHtml = esc('Pesquisa de Pacotes • v6.31');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.30');
+      subHtml = esc('Single Inbound & Resolve • v6.31');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.30');
+        : esc('Separação & Bipagem • v6.31');
     }
 
     var h = '';
@@ -5074,7 +5074,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.30</span>'
+      + '<span>SPX Mobile v6.31</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
