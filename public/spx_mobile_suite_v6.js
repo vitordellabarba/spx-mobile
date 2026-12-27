@@ -549,6 +549,28 @@
     + '.xh-pop{animation:sxHdrPop 180ms cubic-bezier(.16,1,.3,1) both;}'
     + '.xsg{position:relative;}'
     + '.xsg-line{position:absolute;bottom:0;left:0;height:2px;background:#E03E23;transition:transform 220ms cubic-bezier(.16,1,.3,1),width 220ms cubic-bezier(.16,1,.3,1);pointer-events:none;}'
+    + '@keyframes sxCamIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}'
+    + '@keyframes sxCamSweep{0'+P+'{transform:translateY(0);opacity:.25;}12'+P+'{opacity:.9;}50'+P+'{transform:translateY(128px);opacity:.9;}62'+P+'{opacity:.25;}100'+P+'{transform:translateY(0);opacity:.25;}}'
+    + '@keyframes sxFocusPop{0'+P+'{opacity:0;transform:translate(-50'+P+',-50'+P+') scale(1.28);}25'+P+'{opacity:1;transform:translate(-50'+P+',-50'+P+') scale(1);}75'+P+'{opacity:1;transform:translate(-50'+P+',-50'+P+') scale(1);}100'+P+'{opacity:0;transform:translate(-50'+P+',-50'+P+') scale(.95);}}'
+    + '.xcam-v2{position:fixed;inset:0;z-index:2147483647;background:#11161F;display:flex;flex-direction:column;overflow:hidden;animation:sxCamIn 220ms cubic-bezier(.16,1,.3,1) both;}'
+    + '.xcam-v2-hd{background:#E03E23;color:#FFFFFF;border-bottom:1px solid #C83018;padding:max(8px,env(safe-area-inset-top,0px)) 12px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;}'
+    + '.xcam-v2-vf{position:relative;flex:1;min-height:220px;background:#11161F;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:manipulation;}'
+    + '.xcam-v2-vf video{position:absolute;inset:0;width:100'+P+';height:100'+P+';max-width:none;border:0;border-radius:0;background:#000;object-fit:cover;display:block;}'
+    + '.xcam-v2-fr{position:absolute;left:7'+P+';right:7'+P+';top:50'+P+';height:152px;transform:translateY(-50'+P+');pointer-events:none;box-shadow:0 0 0 9999px rgba(10,14,21,.42);border-radius:6px;}'
+    + '.xcam-v2-c{position:absolute;width:22px;height:22px;border:0 solid #FFFFFF;transition:border-color 150ms ease;}'
+    + '.xcam-v2-c.tl{top:0;left:0;border-top-width:3px;border-left-width:3px;border-top-left-radius:4px;}'
+    + '.xcam-v2-c.tr{top:0;right:0;border-top-width:3px;border-right-width:3px;border-top-right-radius:4px;}'
+    + '.xcam-v2-c.bl{bottom:0;left:0;border-bottom-width:3px;border-left-width:3px;border-bottom-left-radius:4px;}'
+    + '.xcam-v2-c.br{bottom:0;right:0;border-bottom-width:3px;border-right-width:3px;border-bottom-right-radius:4px;}'
+    + '.xcam-v2-fr.st-ok .xcam-v2-c{border-color:#059669;}.xcam-v2-fr.st-ocr .xcam-v2-c{border-color:#F59E0B;}'
+    + '.xcam-v2-sw{position:absolute;left:10px;right:10px;top:12px;height:1px;background:#E03E23;animation:sxCamSweep 2.4s ease-in-out infinite;}'
+    + '.xcam-v2-fr.st-ok .xcam-v2-sw{opacity:0;animation:none;}.xcam-v2-fr.st-ocr .xcam-v2-sw{background:#F59E0B;}'
+    + '.xcam-v2-focus{position:absolute;width:52px;height:52px;border:1.5px solid #F59E0B;border-radius:4px;pointer-events:none;animation:sxFocusPop 680ms cubic-bezier(.16,1,.3,1) forwards;z-index:4;}'
+    + '.xcam-v2-optbar{position:absolute;bottom:12px;left:50'+P+';transform:translateX(-50'+P+');display:flex;align-items:center;background:#181C24;border:1px solid #2A313D;border-radius:6px;overflow:hidden;z-index:6;}'
+    + '.xcam-v2-opt{border:0;border-right:1px solid #2A313D;background:transparent;color:#E5E7EB;min-height:36px;padding:0 12px;font-family:inherit;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:5px;cursor:pointer;}'
+    + '.xcam-v2-opt:last-child{border-right:0;}.xcam-v2-opt.on-amber{background:#F59E0B;color:#111827;}.xcam-v2-opt.on-red{background:#E03E23;color:#FFFFFF;}'
+    + '.xcam-v2-dock{background:#F5F6F8;border-top:1px solid #EAECEF;padding:10px 12px max(12px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;flex-shrink:0;}'
+    + '.xcam-v2-st{background:#FFFFFF;border:1px solid #EAECEF;border-radius:6px;padding:9px 11px;display:flex;align-items:center;justify-content:space-between;gap:8px;}'
     + '@media (prefers-reduced-motion:reduce){#spx-suite-v6 *{animation:none!important;transition:none!important;}}';
 
   var stEl = document.createElement('style');
@@ -793,47 +815,195 @@
     return window.__sxZbarPromise;
   }
 
+  function loadZXing() {
+    if (window.__sxZXingReady) return Promise.resolve(window.ZXingWASM || null);
+    if (window.__sxZXingPromise) return window.__sxZXingPromise;
+    window.__sxZXingPromise = new Promise(function (resolve) {
+      function finish() {
+        try {
+          if (window.ZXingWASM && typeof window.ZXingWASM.readBarcodes === 'function') {
+            window.__sxZXingReady = true;
+            resolve(window.ZXingWASM);
+            return;
+          }
+        } catch (_) {}
+        resolve(null);
+      }
+      if (window.ZXingWASM && typeof window.ZXingWASM.readBarcodes === 'function') { finish(); return; }
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/dist/iife/reader/index.js';
+      s.async = true;
+      s.onload = finish;
+      s.onerror = function () { resolve(null); };
+      (document.head || document.documentElement).appendChild(s);
+    });
+    return window.__sxZXingPromise;
+  }
+
+  function enhanceScanImageData(imgData) {
+    if (!imgData || !imgData.data) return imgData;
+    var d = imgData.data;
+    var len = d.length;
+    var min = 255, max = 0;
+    for (var i = 0; i < len; i += 16) {
+      var g0 = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+      if (g0 < min) min = g0;
+      if (g0 > max) max = g0;
+    }
+    var range = Math.max(40, max - min);
+    for (var j = 0; j < len; j += 4) {
+      var lum = d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114;
+      var norm = (lum - min) * 255 / range;
+      var v = norm < 118 ? norm * 0.65 : (norm > 152 ? Math.min(255, norm * 1.18) : norm);
+      d[j] = d[j + 1] = d[j + 2] = v;
+    }
+    return imgData;
+  }
+
+  function loadOcrWorker() {
+    if (window.__sxOcrWorker) return Promise.resolve(window.__sxOcrWorker);
+    if (window.__sxOcrPromise) return window.__sxOcrPromise;
+    window.__sxOcrPromise = new Promise(function (resolve) {
+      function initOcr() {
+        try {
+          if (!window.Tesseract || !window.Tesseract.createWorker) { resolve(null); return; }
+          window.Tesseract.createWorker('eng', 1).then(function (w) {
+            return w.setParameters({
+              tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+            }).then(function () {
+              window.__sxOcrWorker = w;
+              resolve(w);
+            });
+          }).catch(function () { resolve(null); });
+        } catch (_) { resolve(null); }
+      }
+      if (window.Tesseract && window.Tesseract.createWorker) { initOcr(); return; }
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      s.async = true;
+      s.onload = initOcr;
+      s.onerror = function () { resolve(null); };
+      (document.head || document.documentElement).appendChild(s);
+    });
+    return window.__sxOcrPromise;
+  }
+
+  function extractSpxBrFromOcr(rawText) {
+    var clean = String(rawText || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!clean) return '';
+    var mapDigit = { O: '0', Q: '0', D: '0', I: '1', L: '1', Z: '2', S: '5', B: '8', G: '6' };
+    var re = /(?:SPX)?BR([A-Z0-9]{12})([A-Z0-9])/g;
+    var m;
+    while ((m = re.exec(clean)) !== null) {
+      var prefix = m[0].indexOf('SPXBR') === 0 ? 'SPXBR' : 'BR';
+      var body = m[1];
+      var fixed = '';
+      var ok = true;
+      for (var i = 0; i < 12; i++) {
+        var ch = body.charAt(i);
+        if (ch >= '0' && ch <= '9') fixed += ch;
+        else if (mapDigit[ch]) fixed += mapDigit[ch];
+        else { ok = false; break; }
+      }
+      if (ok) return prefix + fixed + m[2];
+    }
+    return '';
+  }
+
+  function decodeWithZXing(imgData, aggressive) {
+    if (!window.__sxZXingReady || !window.ZXingWASM || !imgData) return Promise.resolve([]);
+    try {
+      return window.ZXingWASM.readBarcodes(imgData, {
+        tryHarder: true,
+        tryRotate: true,
+        tryInvert: true,
+        tryDownscale: true,
+        tryDenoise: !!aggressive,
+        binarizer: 'LocalAverage',
+        minLineCount: 1,
+        maxNumberOfSymbols: 4,
+        formats: ['QRCode', 'Code128', 'Code39', 'Code93', 'EAN13']
+      }).then(function (res) {
+        var out = [];
+        for (var i = 0; i < (res || []).length; i++) {
+          if (res[i] && res[i].text) out.push(res[i].text);
+        }
+        return out;
+      }).catch(function () { return []; });
+    } catch (_) { return Promise.resolve([]); }
+  }
+
   function openCamera(onCode) {
-    var stream = null, timer = null, active = true, tickBusy = false, frameIdx = 0;
+    var stream = null, timer = null, ocrTimer = null, active = true, tickBusy = false, ocrBusy = false, frameIdx = 0;
+    var boostOn = false, torchOn = false, zoomIdx = 0, ocrCand = '', ocrCandCnt = 0;
     var ov = document.createElement("div");
-    ov.className = "xcam";
-    ov.innerHTML = "<strong style=\"font-size:15px;margin-bottom:8px;color:#fff;\">Scanner Rápido (QR / Código de Barras)</strong>"
-      + "<div style=\"position:relative;width:100%;max-width:400px;height:48vh;min-height:260px;max-height:380px;flex-shrink:0;border-radius:10px;overflow:hidden;background:#000;border:1px solid rgba(255,255,255,.18);\">"
-      + "<video id=\"sx-vid\" autoplay playsinline webkit-playsinline muted style=\"position:absolute;inset:0;width:100%;height:100%;max-width:none;border:0;border-radius:0;background:#000;object-fit:cover;display:block;\"></video>"
-      + "<div style=\"position:absolute;left:7%;right:7%;top:50%;height:140px;transform:translateY(-50%);border:2.5px solid #E03E23;border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.38);pointer-events:none;\"></div>"
-      + "</div>"
-      + "<div id=\"cam-st\" style=\"font-size:12px;color:#e2e8f0;margin:10px 0 8px;text-align:center;max-width:320px;\">Iniciando motor de alta precisão...</div>"
-      + "<div style=\"display:flex;gap:10px;flex-wrap:wrap;justify-content:center;\">"
-      + "<label for=\"sx-qr-file\" class=\"xb xbo\" style=\"cursor:pointer;\">Foto do Código<input id=\"sx-qr-file\" type=\"file\" accept=\"image/*\" capture=\"environment\" style=\"display:none;\"></label>"
-      + "<button class=\"xb\" id=\"cam-cls\" style=\"background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.28);\">Fechar</button>"
-      + "</div>";
+    ov.className = "xcam-v2";
+    ov.innerHTML = '<div class="xcam-v2-hd">'
+      + '<div class="xhl">'
+      + '<button type="button" class="xb" id="cam-cls" aria-label="Fechar" style="padding:6px 8px;min-height:34px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;">' + svgBack + '</button>'
+      + '<div style="min-width:0;"><div class="xt">Scanner Rápido</div><div class="xs">ZXing-C++ &bull; Auto-OCR BR</div></div>'
+      + '</div>'
+      + '<button type="button" class="xb" id="cam-cls2" style="min-height:34px;padding:6px 10px;font-size:12px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;">Fechar</button>'
+      + '</div>'
+      + '<div class="xcam-v2-vf" id="cam-vf">'
+      + '<video id="sx-vid" autoplay playsinline webkit-playsinline muted></video>'
+      + '<div class="xcam-v2-fr" id="cam-fr"><div class="xcam-v2-c tl"></div><div class="xcam-v2-c tr"></div><div class="xcam-v2-c bl"></div><div class="xcam-v2-c br"></div><div class="xcam-v2-sw"></div></div>'
+      + '<div class="xcam-v2-optbar" id="cam-optbar">'
+      + '<button type="button" class="xcam-v2-opt" id="cam-zoom">1x</button>'
+      + '<button type="button" class="xcam-v2-opt" id="cam-torch">Luz</button>'
+      + '<button type="button" class="xcam-v2-opt" id="cam-boost">Reforço</button>'
+      + '</div>'
+      + '</div>'
+      + '<div class="xcam-v2-dock">'
+      + '<div class="xcam-v2-st">'
+      + '<span id="cam-st" style="font-size:12px;font-weight:500;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Iniciando motor ZXing-C++...</span>'
+      + '<span class="xg gnt" id="cam-eng" style="font-size:10px;flex-shrink:0;">Auto</span>'
+      + '</div>'
+      + '<div style="display:grid;grid-template-columns:1fr auto;gap:6px;">'
+      + '<label for="sx-qr-file" class="xb xbo" style="cursor:pointer;min-height:40px;">Foto do Código<input id="sx-qr-file" type="file" accept="image/*" capture="environment" style="display:none;"></label>'
+      + '<button type="button" class="xb" id="cam-cancel" style="min-height:40px;padding:0 14px;">Digitar</button>'
+      + '</div></div>';
     document.body.appendChild(ov);
 
     function stop() {
       active = false;
       if (timer) { clearTimeout(timer); timer = null; }
+      if (ocrTimer) { clearTimeout(ocrTimer); ocrTimer = null; }
       if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {} }
       ov.remove();
       window.__sxCamStop = null;
     }
     window.__sxCamStop = stop;
     ov.querySelector("#cam-cls").onclick = stop;
+    ov.querySelector("#cam-cls2").onclick = stop;
+    ov.querySelector("#cam-cancel").onclick = stop;
 
+    var vfEl = ov.querySelector("#cam-vf");
+    var frEl = ov.querySelector("#cam-fr");
     var stMsg = ov.querySelector("#cam-st");
+    var engBadge = ov.querySelector("#cam-eng");
     var cv = document.createElement("canvas");
     var ctx = cv.getContext("2d", { willReadFrequently: true });
+    var ocrCv = document.createElement("canvas");
+    var ocrCtx = ocrCv.getContext("2d", { willReadFrequently: true });
     var qrFn = null;
-    try { qrFn = getJsQR(); } catch (err) { qrFn = null; }
+    try { qrFn = getJsQR(); } catch (_) { qrFn = null; }
     var zScanner = null;
+    var zxReady = false;
+    var ocrWorker = null;
     var lastCandidate = "";
     var lastCandidateCount = 0;
 
+    loadZXing().then(function (zx) {
+      zxReady = !!zx;
+      if (active && engBadge && zxReady) engBadge.textContent = "ZXing-C++";
+      if (active && stMsg && zxReady) stMsg.textContent = "Aponte para QR, Código de Barras ou texto BR...";
+    });
     loadZBar().then(function (sc) {
       zScanner = sc;
-      if (active && stMsg && sc) {
-        stMsg.textContent = "Aponte para o QR Code ou Código de Barras (BR / SPXBR)...";
-      }
+      if (active && stMsg && !zxReady && sc) stMsg.textContent = "Aponte para QR Code ou Código de Barras...";
     });
+    loadOcrWorker().then(function (w) { ocrWorker = w; });
 
     function extractCode(raw) {
       var val = String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
@@ -848,47 +1018,40 @@
       return /^(?:SPX)?BR[A-Z0-9]{13}$/.test(code);
     }
 
-    function finishWith(raw, instant) {
+    function finishWith(raw, instant, src) {
       var val = extractCode(raw);
       if (!val || !active) return false;
-      // Códigos exatos BR+13 ou SPXBR+13 confirmam instantaneamente
       if (!instant && !isPrioritySpx(val)) {
-        if (val === lastCandidate) {
-          lastCandidateCount++;
-        } else {
-          lastCandidate = val;
-          lastCandidateCount = 1;
-        }
+        if (val === lastCandidate) lastCandidateCount++;
+        else { lastCandidate = val; lastCandidateCount = 1; }
         if (lastCandidateCount < 2) return false;
       }
-      try { if (navigator.vibrate) navigator.vibrate(40); } catch (_) {}
+      if (frEl) frEl.className = "xcam-v2-fr st-ok";
+      if (stMsg) stMsg.textContent = (src ? (src + ": ") : "") + val;
+      if (!triggerNativeHaptic('lookup')) {
+        try { if (navigator.vibrate) navigator.vibrate(40); } catch (_) {}
+      }
       stop();
       onCode(val);
       return true;
     }
 
-    function captureToCanvas(srcEl, sw, sh, mode) {
+    function captureToCanvas(srcEl, sw, sh, mode, enhance) {
       if (!ctx || !sw || !sh) return null;
-      var sx = 0, sy = 0, cw = sw, ch = sh, maxD = 1024;
+      var sx = 0, sy = 0, cw = sw, ch = sh, maxD = 1280;
       if (mode === "wide") {
-        cw = Math.round(sw * 0.9);
-        ch = Math.round(sh * 0.42);
-        sx = Math.round((sw - cw) / 2);
-        sy = Math.round((sh - ch) / 2);
-        maxD = 1100;
+        cw = Math.round(sw * 0.92); ch = Math.round(sh * 0.36);
+        sx = Math.round((sw - cw) / 2); sy = Math.round((sh - ch) / 2); maxD = 1280;
       } else if (mode === "center") {
         var side = Math.round(Math.min(sw, sh) * 0.65);
-        cw = side; ch = side;
-        sx = Math.round((sw - side) / 2);
-        sy = Math.round((sh - side) / 2);
-        maxD = 720;
+        cw = side; ch = side; sx = Math.round((sw - side) / 2); sy = Math.round((sh - side) / 2); maxD = 760;
       }
       var scale = Math.min(1, maxD / Math.max(cw, ch));
-      var w = Math.max(1, Math.round(cw * scale));
-      var h = Math.max(1, Math.round(ch * scale));
+      var w = Math.max(1, Math.round(cw * scale)), h = Math.max(1, Math.round(ch * scale));
       cv.width = w; cv.height = h;
       ctx.drawImage(srcEl, sx, sy, cw, ch, 0, 0, w, h);
-      return ctx.getImageData(0, 0, w, h);
+      var imgData = ctx.getImageData(0, 0, w, h);
+      return enhance ? enhanceScanImageData(imgData) : imgData;
     }
 
     function pickBestHit(list) {
@@ -930,30 +1093,38 @@
       var im = new Image();
       im.onload = function () {
         URL.revokeObjectURL(imgUrl);
-        var sw = im.naturalWidth || im.width;
-        var sh = im.naturalHeight || im.height;
-        var fullData = captureToCanvas(im, sw, sh, "full");
-        var qrHit = decodeWithJsQR(fullData);
-        if (qrHit && finishWith(qrHit, true)) return;
-        loadZBar().then(function (sc) {
-          zScanner = sc;
-          return decodeWithZBar(fullData);
+        var sw = im.naturalWidth || im.width, sh = im.naturalHeight || im.height;
+        var fullData = captureToCanvas(im, sw, sh, "full", false);
+        var enhData = captureToCanvas(im, sw, sh, "full", true);
+        loadZXing().then(function () {
+          return decodeWithZXing(fullData, true);
+        }).then(function (zxHits) {
+          var hit = pickBestHit(zxHits);
+          if (hit && finishWith(hit, true, "ZXing-C++")) return;
+          return decodeWithZXing(enhData, true);
+        }).then(function (zxHits2) {
+          if (zxHits2 === undefined) return;
+          var hit2 = pickBestHit(zxHits2);
+          if (hit2 && finishWith(hit2, true, "ZXing-C++")) return;
+          var qrHit = decodeWithJsQR(fullData);
+          if (qrHit && finishWith(qrHit, true, "jsQR")) return;
+          return loadZBar().then(function (sc) {
+            zScanner = sc;
+            return decodeWithZBar(enhData);
+          });
         }).then(function (zHit) {
-          if (zHit && finishWith(zHit, true)) return;
-          var wideData = captureToCanvas(im, sw, sh, "wide");
-          return decodeWithZBar(wideData);
-        }).then(function (zHit2) {
-          if (zHit2 && finishWith(zHit2, true)) return;
-          if (typeof window.BarcodeDetector !== "undefined") {
-            try {
-              new window.BarcodeDetector({ formats: ["qr_code", "code_128", "code_39", "code_93", "ean_13"] }).detect(im).then(function (cs) {
-                var hit = cs && cs.length ? pickBestHit(cs.map(function (c) { return c.rawValue; })) : "";
-                if (hit && finishWith(hit, true)) return;
-                stMsg.textContent = "Nenhum código encontrado na foto. Tente aproximar.";
-              }).catch(function () { stMsg.textContent = "Nenhum código encontrado na foto. Tente aproximar."; });
-              return;
-            } catch (_) {}
-          }
+          if (zHit === undefined) return;
+          if (zHit && finishWith(zHit, true, "ZBar")) return;
+          return loadOcrWorker().then(function (w) {
+            if (!w) return "";
+            stMsg.textContent = "Tentando leitura de texto (OCR)...";
+            return w.recognize(im).then(function (res) {
+              return extractSpxBrFromOcr(res && res.data ? res.data.text : "");
+            }).catch(function () { return ""; });
+          });
+        }).then(function (ocrHit) {
+          if (ocrHit === undefined) return;
+          if (ocrHit && finishWith(ocrHit, true, "Auto-OCR")) return;
           stMsg.textContent = "Nenhum código encontrado na foto. Tente aproximar.";
         });
       };
@@ -971,18 +1142,10 @@
 
     function openStream() {
       return navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: "environment" },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-          advanced: [{ focusMode: "continuous" }]
-        },
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: "continuous" }] },
         audio: false
       }).catch(function () {
-        return navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false
-        });
+        return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       }).catch(function () {
         return navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
       }).catch(function () {
@@ -994,56 +1157,145 @@
       if (!active) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
       stream = s;
       var v = ov.querySelector("#sx-vid");
-      v.muted = true;
-      v.playsInline = true;
-      v.autoplay = true;
-      v.setAttribute("playsinline", "true");
-      v.setAttribute("webkit-playsinline", "true");
-      v.setAttribute("muted", "true");
+      v.muted = true; v.playsInline = true; v.autoplay = true;
+      v.setAttribute("playsinline", "true"); v.setAttribute("webkit-playsinline", "true"); v.setAttribute("muted", "true");
       v.srcObject = s;
       var playRes = v.play ? v.play() : null;
       if (playRes && playRes.catch) playRes.catch(function () {});
+
+      var track = s.getVideoTracks && s.getVideoTracks()[0];
+      var caps = (track && track.getCapabilities) ? track.getCapabilities() : {};
+      var zBtn = ov.querySelector("#cam-zoom");
+      var tBtn = ov.querySelector("#cam-torch");
+      var bBtn = ov.querySelector("#cam-boost");
+      var zSteps = (caps && caps.zoom && caps.zoom.max >= 1.5)
+        ? [1, Math.min(caps.zoom.max, 1.5), Math.min(caps.zoom.max, 2)].filter(function (z, i, a) { return a.indexOf(z) === i; })
+        : [1];
+      if (zBtn) {
+        if (zSteps.length < 2) zBtn.style.display = "none";
+        zBtn.onclick = function (e) {
+          e.stopPropagation();
+          zoomIdx = (zoomIdx + 1) % zSteps.length;
+          var zv = zSteps[zoomIdx];
+          if (track && track.applyConstraints) {
+            track.applyConstraints({ advanced: [{ zoom: zv }] }).catch(function () {});
+          }
+          zBtn.textContent = (Math.round(zv * 10) / 10) + "x";
+        };
+      }
+      if (tBtn) {
+        if (!caps || !caps.torch) tBtn.style.display = "none";
+        tBtn.onclick = function (e) {
+          e.stopPropagation();
+          torchOn = !torchOn;
+          if (track && track.applyConstraints) {
+            track.applyConstraints({ advanced: [{ torch: torchOn }] }).then(function () {
+              tBtn.classList.toggle("on-amber", torchOn);
+            }).catch(function () { torchOn = !torchOn; });
+          }
+        };
+      }
+      if (bBtn) {
+        bBtn.onclick = function (e) {
+          e.stopPropagation();
+          boostOn = !boostOn;
+          bBtn.classList.toggle("on-red", boostOn);
+          bBtn.textContent = boostOn ? "Reforço ON" : "Reforço";
+          if (stMsg) stMsg.textContent = boostOn ? "Reforço ativo: denoiser + nitidez" : "Aponte para QR, Código de Barras ou texto BR...";
+        };
+      }
+      vfEl.addEventListener("click", function (e) {
+        if (e.target.closest("#cam-optbar")) return;
+        var rect = vfEl.getBoundingClientRect();
+        var ret = document.createElement("div");
+        ret.className = "xcam-v2-focus";
+        ret.style.left = (e.clientX - rect.left) + "px";
+        ret.style.top = (e.clientY - rect.top) + "px";
+        vfEl.appendChild(ret);
+        setTimeout(function () { if (ret.parentNode) ret.remove(); }, 700);
+      });
 
       var bd = null;
       if (typeof window.BarcodeDetector !== "undefined") {
         try { bd = new window.BarcodeDetector({ formats: ["qr_code", "code_128", "code_39", "code_93", "ean_13"] }); } catch (_) { bd = null; }
       }
-      stMsg.textContent = "Aponte para o QR Code ou Código de Barras (BR / SPXBR)...";
+      if (!zxReady) stMsg.textContent = "Aponte para QR Code, Código de Barras ou texto BR...";
 
-      function schedule() {
-        if (active) timer = setTimeout(tick, 70);
+      function scheduleOcr() {
+        if (active) ocrTimer = setTimeout(ocrTick, 750);
       }
-
-      function tick() {
+      function ocrTick() {
         if (!active) return;
-        if (tickBusy || v.readyState < 2 || !v.videoWidth || !v.videoHeight) {
-          schedule();
+        if (ocrBusy || !ocrWorker || v.readyState < 2 || !v.videoWidth || !v.videoHeight) {
+          scheduleOcr();
           return;
         }
+        ocrBusy = true;
+        try {
+          var sw = v.videoWidth, sh = v.videoHeight;
+          var cw = Math.round(sw * 0.88), ch = Math.round(sh * 0.28);
+          var sx = Math.round((sw - cw) / 2), sy = Math.round((sh - ch) / 2);
+          var w = Math.min(900, cw), h = Math.round(ch * (w / cw));
+          ocrCv.width = w; ocrCv.height = h;
+          ocrCtx.drawImage(v, sx, sy, cw, ch, 0, 0, w, h);
+          enhanceScanImageData(ocrCtx.getImageData(0, 0, w, h));
+          ocrWorker.recognize(ocrCv).then(function (res) {
+            if (!active) return;
+            var hit = extractSpxBrFromOcr(res && res.data ? res.data.text : "");
+            if (hit) {
+              if (hit === ocrCand) ocrCandCnt++;
+              else { ocrCand = hit; ocrCandCnt = 1; }
+              if (ocrCandCnt >= 2) {
+                if (frEl) frEl.className = "xcam-v2-fr st-ocr";
+                finishWith(hit, true, "Auto-OCR");
+                return;
+              }
+            }
+          }).catch(function () {}).finally(function () {
+            ocrBusy = false;
+            scheduleOcr();
+          });
+        } catch (_) {
+          ocrBusy = false;
+          scheduleOcr();
+        }
+      }
+      scheduleOcr();
+
+      function schedule() { if (active) timer = setTimeout(tick, 65); }
+      function tick() {
+        if (!active) return;
+        if (tickBusy || v.readyState < 2 || !v.videoWidth || !v.videoHeight) { schedule(); return; }
         tickBusy = true;
         frameIdx++;
         var mode = (frameIdx % 3 === 0) ? "full" : ((frameIdx % 3 === 1) ? "wide" : "center");
+        var doEnhance = boostOn || (frameIdx % 2 === 0);
         var imgData = null;
-        try {
-          imgData = captureToCanvas(v, v.videoWidth, v.videoHeight, mode);
-        } catch (_) {}
+        try { imgData = captureToCanvas(v, v.videoWidth, v.videoHeight, mode, doEnhance); } catch (_) {}
 
-        // 1. ZBar WASM (ultra rápido e preciso para Code 128 + QR no iPhone/Safari)
-        var p = zScanner ? decodeWithZBar(imgData) : Promise.resolve("");
-        p.then(function (zHit) {
+        var p = zxReady
+          ? decodeWithZXing(imgData, boostOn).then(function (hits) { return pickBestHit(hits); })
+          : (zScanner ? decodeWithZBar(imgData) : Promise.resolve(""));
+
+        p.then(function (hit1) {
           if (!active) return true;
-          if (zHit && finishWith(zHit, false)) return true;
-
-          // 2. Fallback síncrono jsQR para QR Code
-          var qHit = decodeWithJsQR(imgData);
-          if (qHit && finishWith(qHit, false)) return true;
-
-          // 3. BarcodeDetector nativo (Android/Chrome)
+          if (hit1 && finishWith(hit1, false, zxReady ? "ZXing-C++" : "ZBar")) return true;
+          if (zxReady && zScanner) {
+            return decodeWithZBar(imgData).then(function (zHit) {
+              if (!active) return true;
+              if (zHit && finishWith(zHit, false, "ZBar")) return true;
+              var qHit = decodeWithJsQR(imgData);
+              if (qHit && finishWith(qHit, false, "jsQR")) return true;
+              return false;
+            });
+          }
+          var qHit2 = decodeWithJsQR(imgData);
+          if (qHit2 && finishWith(qHit2, false, "jsQR")) return true;
           if (bd) {
             return bd.detect(v).then(function (codes) {
               if (!active) return true;
               var hit = codes && codes.length ? pickBestHit(codes.map(function (c) { return c.rawValue; })) : "";
-              return !!(hit && finishWith(hit, false));
+              return !!(hit && finishWith(hit, false, "Nativo"));
             }).catch(function () { return false; });
           }
           return false;
@@ -1486,7 +1738,14 @@
     var qrFn = null;
     try { qrFn = getJsQR(); } catch (_) { qrFn = null; }
     var zScanner = null;
+    var zxReady = false;
+    var ocrWorker = null;
+    var ocrTimer = null, ocrBusy = false, ocrCand = '', ocrCandCnt = 0;
+    var ocrCv = document.createElement('canvas');
+    var ocrCtx = ocrCv.getContext('2d', { willReadFrequently: true });
+    loadZXing().then(function (zx) { zxReady = !!zx; });
     loadZBar().then(function (sc) { zScanner = sc; });
+    loadOcrWorker().then(function (w) { ocrWorker = w; });
 
     function extractCode(raw) {
       var val = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
@@ -1641,13 +1900,15 @@
         var imgData = null;
         try { imgData = captureToCanvas(v, v.videoWidth, v.videoHeight, mMode, boost); } catch (_) {}
 
-        var p = (zScanner && window.zbarWasm && imgData)
-          ? window.zbarWasm.scanImageData(imgData, zScanner).then(function (syms) {
-              var vals = [];
-              for (var i = 0; i < (syms || []).length; i++) { try { vals.push(syms[i].decode()); } catch (_) {} }
-              return pickBest(vals);
-            }).catch(function () { return ''; })
-          : Promise.resolve('');
+        var p = zxReady && imgData
+          ? decodeWithZXing(boost ? enhanceScanImageData(imgData) : imgData, boost).then(function (hits) { return pickBest(hits); })
+          : ((zScanner && window.zbarWasm && imgData)
+              ? window.zbarWasm.scanImageData(imgData, zScanner).then(function (syms) {
+                  var vals = [];
+                  for (var i = 0; i < (syms || []).length; i++) { try { vals.push(syms[i].decode()); } catch (_) {} }
+                  return pickBest(vals);
+                }).catch(function () { return ''; })
+              : Promise.resolve(''));
 
         p.then(function (zHit) {
           if (!active) return true;
@@ -1847,7 +2108,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.27</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.28</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -4275,7 +4536,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.27');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.28');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -4289,15 +4550,15 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.27');
+      subHtml = esc('Pesquisa de Pacotes • v6.28');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.27');
+      subHtml = esc('Single Inbound & Resolve • v6.28');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.27');
+        : esc('Separação & Bipagem • v6.28');
     }
 
     var h = '';
@@ -4399,7 +4660,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.27</span>'
+      + '<span>SPX Mobile v6.28</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
