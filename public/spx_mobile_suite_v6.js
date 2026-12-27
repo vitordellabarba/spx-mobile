@@ -2631,7 +2631,7 @@
     if (tripSt === 100) badge = ['Cancelled', 'er'];
     else if (tripSt === 90 || curSt === 90) badge = ['Completed', 'ok'];
     else if (curSt > 0) badge = lhStopSt(curSt);
-    else if (curIdx > 0) badge = tripSt === 40 ? ['Departed', 'pr'] : ['Pending', 'wn'];
+    else if (curIdx > 0) badge = ['Pending', 'wn'];
     else badge = lhStopSt(tripSt);
 
     var sta = curStop.sta || 0;
@@ -3042,7 +3042,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.32</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.33</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -3068,7 +3068,7 @@
       + '<div class="xhome-tile" data-mod="parcel">' + svgTileParcel
       + '<div><div class="xhome-tlbl">Parcel Sweeper</div>' + (S.psTask ? '<div class="xhome-tsub">Aberto: ' + esc(S.psTask.task_id) + '</div>' : '') + '</div></div>'
       + '<div class="xhome-tile" data-mod="linehaul">' + svgTileLinehaul
-      + '<div><div class="xhome-tlbl">LineHaul</div>' + (lhSub ? '<div class="xhome-tsub">' + esc(lhSub) + '</div>' : '') + '</div></div>'
+      + '<div><div class="xhome-tlbl" style="display:inline-flex;align-items:center;gap:5px;">LineHaul<span class="xg gwn" style="font-size:9px;font-weight:700;padding:1px 4px;letter-spacing:.3px;">BETA</span></div>' + (lhSub ? '<div class="xhome-tsub">' + esc(lhSub) + '</div>' : '') + '</div></div>'
       + '</div></div>';
     return h;
   }
@@ -5472,7 +5472,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.32');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.33');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5486,18 +5486,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.32');
+      subHtml = esc('Pesquisa de Pacotes • v6.33');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.32');
+      subHtml = esc('Single Inbound & Resolve • v6.33');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.32');
+        : esc('Separação & Bipagem • v6.33');
     } else if (S.mod === 'linehaul') {
-      ttl = 'LineHaul';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.32');
+      ttl = 'LineHaul BETA';
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.33');
     }
 
     var h = '';
@@ -5574,7 +5574,7 @@
     { mod: 'order', label: 'Order Tracking', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' },
     { mod: 'eah', label: 'Exception Handling', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' },
     { mod: 'parcel', label: 'Parcel Sweeper', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.3L12 12l8.7-4.7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>' },
-    { mod: 'linehaul', label: 'LineHaul', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><rect x="1" y="5" width="14" height="11" rx="1.5"/><path d="M15 9h4.2l2.8 3.5V16h-7V9z"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/></svg>' }
+    { mod: 'linehaul', label: 'LineHaul', badge: 'BETA', ico: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;"><rect x="1" y="5" width="14" height="11" rx="1.5"/><path d="M15 9h4.2l2.8 3.5V16h-7V9z"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/></svg>' }
   ];
 
   function renderDrawer() {
@@ -5597,11 +5597,12 @@
       + '<nav class="xdrw-nav">'
       + DRW_ITEMS.map(function (it) {
         var on = S.mod === it.mod ? ' on' : '';
-        return '<button type="button" class="xdrw-it' + on + '" data-dmod="' + it.mod + '">' + it.ico + '<span>' + esc(it.label) + '</span></button>';
+        var b = it.badge ? ('<span style="margin-left:auto;font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;background:#FFFBEB;color:#B45309;letter-spacing:.3px;">' + esc(it.badge) + '</span>') : '';
+        return '<button type="button" class="xdrw-it' + on + '" data-dmod="' + it.mod + '">' + it.ico + '<span>' + esc(it.label) + '</span>' + b + '</button>';
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.32</span>'
+      + '<span>SPX Mobile v6.33</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
