@@ -2739,7 +2739,7 @@
       + '<div class="xsgb ' + (S.lhTab === 'ended' ? 'on' : '') + '" data-lhtab="ended">Ended</div>'
       + '</div>';
 
-    if (S.lhTab === 'pending') {
+    if (S.lhTab === 'pending' || S.lhTab === 'ended') {
       h += '<div class="xps">'
         + '<div class="xp ' + (S.lhSub === 'inbound' ? 'on' : '') + '" data-lhsub="inbound">Inbound</div>'
         + '<div class="xp ' + (S.lhSub === 'outbound' ? 'on' : '') + '" data-lhsub="outbound">Outbound</div>'
@@ -2774,6 +2774,12 @@
 
     var q = String(S.lhQ || '').trim().toLowerCase();
     var filtered = (S.lhList || []).filter(function (t) {
+      if (S.lhTab === 'ended' && S.lhSub !== 'all') {
+        var an = lhAnalyzeTrip(t);
+        var isInb = an.curIdx > 0;
+        if (S.lhSub === 'inbound' && !isInb) return false;
+        if (S.lhSub === 'outbound' && isInb) return false;
+      }
       if (!q) return true;
       var parts = [
         t.trip_number, t.trip_name, t.vehicle_number, t.vehicle_type_name,
@@ -2787,11 +2793,13 @@
 
     h += '<div class="xrw" style="margin:2px 2px 8px;font-size:11.5px;color:#6B7280;flex-wrap:wrap;gap:6px;">'
       + '<span>Exibindo <b style="color:#111827;">' + filtered.length + '</b>' + (S.lhTotal ? (' de <b style="color:#111827;">' + S.lhTotal + '</b>') : '') + ' carretas</span>'
+      + '<div style="display:flex;align-items:center;gap:6px;">'
       + (S.lhRemoteLt
         ? ('<span class="xg gor" style="display:inline-flex;align-items:center;gap:6px;">LT: ' + esc(S.lhRemoteLt)
           + ' <button type="button" id="sxlh-clr-remote" style="border:0;background:transparent;color:#C83018;font-weight:700;cursor:pointer;padding:0;font-size:11px;">Limpar</button></span>')
         : '')
-      + '</div>';
+      + '<button type="button" id="sxlh-help" aria-label="Legenda de horários" style="border:1px solid #DCDFE6;background:#FFFFFF;color:#525866;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">? Horários</button>'
+      + '</div></div>';
 
     if (!filtered.length) {
       var emptyMsg = S.lhList.length
@@ -2818,6 +2826,26 @@
         : (vehType ? ('<b>' + esc(vehType) + '</b>') : (plate ? esc(plate) : '-'));
       var hasQty = info.qtyPrimary !== '-';
 
+      var opRowHtml = '';
+      if (S.lhTab === 'ended') {
+        var cs = info.curStop || {};
+        var isInbStop = info.curIdx > 0;
+        var opParts = [];
+        if (isInbStop) {
+          if (cs.ata) opParts.push('<span><span class="cmut">Chegou:</span> <b>' + esc(fdt(cs.ata)) + '</b></span>');
+          if (cs.unseal_time) opParts.push('<span><span class="cmut">Unseal:</span> <b>' + esc(fdt(cs.unseal_time)) + '</b></span>');
+          if (cs.unloaded_time) opParts.push('<span><span class="cmut">Descarregada:</span> <b>' + esc(fdt(cs.unloaded_time)) + '</b></span>');
+        } else {
+          if (cs.loading_time) opParts.push('<span><span class="cmut">Loading:</span> <b>' + esc(fdt(cs.loading_time)) + '</b></span>');
+          if (cs.loaded_time) opParts.push('<span><span class="cmut">Loaded:</span> <b>' + esc(fdt(cs.loaded_time)) + '</b></span>');
+          if (cs.seal_time) opParts.push('<span><span class="cmut">Lacre:</span> <b>' + esc(fdt(cs.seal_time)) + '</b></span>');
+          if (cs.atd) opParts.push('<span><span class="cmut">Saída:</span> <b>' + esc(fdt(cs.atd)) + '</b></span>');
+        }
+        if (opParts.length) {
+          opRowHtml = '<div style="margin-top:7px;padding-top:6px;border-top:1px solid #EAECEF;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:#374151;font-variant-numeric:tabular-nums;">' + opParts.join('') + '</div>';
+        }
+      }
+
       h += '<div class="xc tp" data-lhid="' + esc(tripKey) + '">'
         + '<div class="xrw">'
         + '<div style="display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;">'
@@ -2832,7 +2860,7 @@
         + '<div class="xlh-route">' + routeHtml + '</div>'
         + '<div class="xlh-meta">'
         + '<span><span class="cmut">Veículo:</span> ' + vehTxt + '</span>'
-        + '<span><span class="cmut">Inbound:</span> <b class="' + (hasQty ? 'cok' : 'cmut') + '">' + esc(info.qtyPrimary) + '</b>'
+        + '<span><span class="cmut">' + (info.curIdx === 0 ? 'Outbound' : 'Inbound') + ':</span> <b class="' + (hasQty ? 'cok' : 'cmut') + '">' + esc(info.qtyPrimary) + '</b>'
         + (info.qtySub ? (' <span class="cmut">(' + esc(info.qtySub) + ')</span>') : '')
         + '</span></div>'
         + '<div class="xlh-tgrid">'
@@ -2843,6 +2871,7 @@
         + renderLhTimeCell('ETD', info.etd, '')
         + renderLhTimeCell('ATD', info.atd, '')
         + '</div>'
+        + opRowHtml
         + '<div class="xlh-foot">'
         + '<span>Driver: <b>' + esc(t.driver_name || '-') + '</b></span>'
         + '<span>Agency: <b>' + esc(t.agency_name || '-') + '</b></span>'
@@ -2853,6 +2882,33 @@
       h += renderPager('lh', S.lhPage, S.lhCount, S.lhTotal, S.lhGo);
     }
     return h;
+  }
+
+  function openLhLegendModal() {
+    var old = root.querySelector('#sxlh-legend-modal');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var m = document.createElement('div');
+    m.id = 'sxlh-legend-modal';
+    m.className = 'xlh-mwrap';
+    m.innerHTML = '<div class="xlh-mbox" role="dialog" aria-modal="true" aria-label="Legenda de horários" style="max-width:360px;">'
+      + '<div class="xlh-mhd">'
+      + '<div style="font-size:14.5px;font-weight:700;color:#111827;">Legenda de horários</div>'
+      + '<button type="button" class="xb" id="sxlh-lg-cls" style="min-height:30px;padding:3px 10px;font-size:12px;">Fechar</button>'
+      + '</div>'
+      + '<div class="xlh-mbd">'
+      + '<div class="xc" style="margin-bottom:0;">'
+      + lhKvRow('STA', 'Chegada agendada<div class="cmut" style="font-size:11px;font-weight:400;">Scheduled Time of Arrival</div>')
+      + lhKvRow('STD', 'Saída agendada<div class="cmut" style="font-size:11px;font-weight:400;">Scheduled Time of Departure</div>')
+      + lhKvRow('ETA', 'Chegada estimada<div class="cmut" style="font-size:11px;font-weight:400;">Estimated Time of Arrival</div>')
+      + lhKvRow('ETD', 'Saída estimada<div class="cmut" style="font-size:11px;font-weight:400;">Estimated Time of Departure</div>')
+      + lhKvRow('ATA', 'Chegada real<div class="cmut" style="font-size:11px;font-weight:400;">Actual Time of Arrival</div>')
+      + lhKvRow('ATD', 'Saída real<div class="cmut" style="font-size:11px;font-weight:400;">Actual Time of Departure</div>')
+      + '</div></div></div>';
+    root.appendChild(m);
+    var closeFn = function () { if (m.parentNode) m.parentNode.removeChild(m); };
+    m.onclick = function (ev) { if (ev.target === m) closeFn(); };
+    var cls = m.querySelector('#sxlh-lg-cls');
+    if (cls) cls.onclick = closeFn;
   }
 
   function lhKvRow(k, vHtml) {
@@ -3196,7 +3252,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.36</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.37</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5626,7 +5682,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.36');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.37');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5640,18 +5696,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.36');
+      subHtml = esc('Pesquisa de Pacotes • v6.37');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.36');
+      subHtml = esc('Single Inbound & Resolve • v6.37');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.36');
+        : esc('Separação & Bipagem • v6.37');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.36');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.37');
     }
 
     var h = '';
@@ -5756,7 +5812,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.36</span>'
+      + '<span>SPX Mobile v6.37</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
@@ -6357,6 +6413,7 @@
       S.lhPage = 1;
       loadLinehaul(false);
     });
+    on('sxlh-help', openLhLegendModal);
     root.querySelectorAll('[data-lhid]').forEach(function (e) {
       e.onclick = function () {
         var id = e.getAttribute('data-lhid');
