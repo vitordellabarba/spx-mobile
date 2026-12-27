@@ -550,10 +550,15 @@
     + '.xsg{position:relative;}'
     + '.xsg-line{position:absolute;bottom:0;left:0;height:2px;background:#E03E23;transition:transform 220ms cubic-bezier(.16,1,.3,1),width 220ms cubic-bezier(.16,1,.3,1);pointer-events:none;}'
     + '@keyframes sxCamIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}'
+    + '@keyframes sxCamOut{from{opacity:1;transform:translateY(0);}to{opacity:0;transform:translateY(18px);}}'
+    + '@keyframes sxRowIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}'
     + '@keyframes sxCamSweep{0'+P+'{transform:translateY(0);opacity:.25;}12'+P+'{opacity:.9;}50'+P+'{transform:translateY(128px);opacity:.9;}62'+P+'{opacity:.25;}100'+P+'{transform:translateY(0);opacity:.25;}}'
     + '@keyframes sxFocusPop{0'+P+'{opacity:0;transform:translate(-50'+P+',-50'+P+') scale(1.28);}25'+P+'{opacity:1;transform:translate(-50'+P+',-50'+P+') scale(1);}75'+P+'{opacity:1;transform:translate(-50'+P+',-50'+P+') scale(1);}100'+P+'{opacity:0;transform:translate(-50'+P+',-50'+P+') scale(.95);}}'
     + '.xcam-v2{position:fixed;inset:0;z-index:2147483647;background:#11161F;display:flex;flex-direction:column;overflow:hidden;animation:sxCamIn 220ms cubic-bezier(.16,1,.3,1) both;}'
+    + '.xcam-v2.leaving{animation:sxCamOut 175ms cubic-bezier(.4,0,1,1) both;pointer-events:none;}'
     + '.xcam-v2-hd{background:#E03E23;color:#FFFFFF;border-bottom:1px solid #C83018;padding:max(8px,env(safe-area-inset-top,0px)) 12px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;}'
+    + '.xcam-v2-hd .xb.on-amber{background:#F59E0B;border-color:#D97706;color:#111827;}'
+    + '.xcam-v2-pmode{margin:0;border-radius:0;border-left:0;border-right:0;border-top:0;flex-shrink:0;}'
     + '.xcam-v2-vf{position:relative;flex:1;min-height:220px;background:#11161F;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:manipulation;}'
     + '.xcam-v2-vf video{position:absolute;inset:0;width:100'+P+';height:100'+P+';max-width:none;border:0;border-radius:0;background:#000;object-fit:cover;display:block;}'
     + '.xcam-v2-fr{position:absolute;left:7'+P+';right:7'+P+';top:50'+P+';height:152px;transform:translateY(-50'+P+');pointer-events:none;box-shadow:0 0 0 9999px rgba(10,14,21,.42);border-radius:6px;}'
@@ -571,6 +576,11 @@
     + '.xcam-v2-opt:last-child{border-right:0;}.xcam-v2-opt.on-amber{background:#F59E0B;color:#111827;}.xcam-v2-opt.on-red{background:#E03E23;color:#FFFFFF;}'
     + '.xcam-v2-dock{background:#F5F6F8;border-top:1px solid #EAECEF;padding:10px 12px max(12px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;flex-shrink:0;}'
     + '.xcam-v2-st{background:#FFFFFF;border:1px solid #EAECEF;border-radius:6px;padding:9px 11px;display:flex;align-items:center;justify-content:space-between;gap:8px;}'
+    + '.xcam-v2-ban{background:#FFFFFF;border:1px solid #EAECEF;border-radius:6px;padding:9px 11px;color:#525866;text-align:center;font-size:12px;font-weight:500;transition:background-color 150ms ease,border-color 150ms ease,color 150ms ease;}'
+    + '.xcam-v2-ban.in{animation:sxRowIn 200ms cubic-bezier(.16,1,.3,1) both;}'
+    + '.xcam-v2-sess{background:#FFFFFF;border:1px solid #EAECEF;border-radius:6px;padding:8px 10px;}'
+    + '.xcam-v2-srow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;border:1px solid transparent;}'
+    + '.xcam-v2-srow.in{animation:sxRowIn 200ms cubic-bezier(.16,1,.3,1) both;}'
     + '@media (prefers-reduced-motion:reduce){#spx-suite-v6 *{animation:none!important;transition:none!important;}}';
 
   var stEl = document.createElement('style');
@@ -933,15 +943,16 @@
     } catch (_) { return Promise.resolve([]); }
   }
 
-  function openCamera(onCode) {
-    var stream = null, timer = null, ocrTimer = null, active = true, tickBusy = false, ocrBusy = false, frameIdx = 0;
+  function openCamera(onCode, opts) {
+    opts = opts || {};
+    var stream = null, timer = null, ocrTimer = null, active = true, stopped = false, tickBusy = false, ocrBusy = false, frameIdx = 0;
     var boostOn = false, torchOn = false, zoomIdx = 0, ocrCand = '', ocrCandCnt = 0;
     var ov = document.createElement("div");
     ov.className = "xcam-v2";
     ov.innerHTML = '<div class="xcam-v2-hd">'
       + '<div class="xhl">'
       + '<button type="button" class="xb" id="cam-cls" aria-label="Fechar" style="padding:6px 8px;min-height:34px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;">' + svgBack + '</button>'
-      + '<div style="min-width:0;"><div class="xt">Scanner Rápido</div><div class="xs">ZXing-C++ &bull; Auto-OCR BR</div></div>'
+      + '<div style="min-width:0;"><div class="xt">Scanner Rápido</div><div class="xs">QR Code, Código de Barras e texto BR</div></div>'
       + '</div>'
       + '<button type="button" class="xb" id="cam-cls2" style="min-height:34px;padding:6px 10px;font-size:12px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;">Fechar</button>'
       + '</div>'
@@ -956,8 +967,7 @@
       + '</div>'
       + '<div class="xcam-v2-dock">'
       + '<div class="xcam-v2-st">'
-      + '<span id="cam-st" style="font-size:12px;font-weight:500;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Iniciando motor ZXing-C++...</span>'
-      + '<span class="xg gnt" id="cam-eng" style="font-size:10px;flex-shrink:0;">Auto</span>'
+      + '<span id="cam-st" style="font-size:12px;font-weight:500;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Iniciando câmera...</span>'
       + '</div>'
       + '<div style="display:grid;grid-template-columns:1fr auto;gap:6px;">'
       + '<label for="sx-qr-file" class="xb xbo" style="cursor:pointer;min-height:40px;">Foto do Código<input id="sx-qr-file" type="file" accept="image/*" capture="environment" style="display:none;"></label>'
@@ -965,23 +975,39 @@
       + '</div></div>';
     document.body.appendChild(ov);
 
-    function stop() {
+    function stop(immediate, focusId) {
+      if (stopped) return;
+      stopped = true;
       active = false;
       if (timer) { clearTimeout(timer); timer = null; }
       if (ocrTimer) { clearTimeout(ocrTimer); ocrTimer = null; }
       if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {} }
-      ov.remove();
       window.__sxCamStop = null;
+      if (focusId) {
+        var targetIn = root.querySelector('#' + focusId);
+        if (targetIn) {
+          targetIn.focus();
+          try { targetIn.setSelectionRange(targetIn.value.length, targetIn.value.length); } catch (_) {}
+        }
+      }
+      if (immediate) {
+        ov.remove();
+      } else {
+        ov.classList.add('leaving');
+        setTimeout(function () { if (ov.parentNode) ov.remove(); }, 185);
+      }
     }
-    window.__sxCamStop = stop;
-    ov.querySelector("#cam-cls").onclick = stop;
-    ov.querySelector("#cam-cls2").onclick = stop;
-    ov.querySelector("#cam-cancel").onclick = stop;
+    window.__sxCamStop = function () { stop(true); };
+    ov.querySelector("#cam-cls").onclick = function () { stop(false); };
+    ov.querySelector("#cam-cls2").onclick = function () { stop(false); };
+    ov.querySelector("#cam-cancel").onclick = function () {
+      var fid = (opts && opts.focusInputId) || (S.mod === 'home' ? 'sxhomebr' : (S.mod === 'eah' ? 'sxeahbr' : (S.mod === 'order' ? 'sxbr' : (S.mod === 'parcel' ? 'sxpsin' : 'sxpq'))));
+      stop(false, fid);
+    };
 
     var vfEl = ov.querySelector("#cam-vf");
     var frEl = ov.querySelector("#cam-fr");
     var stMsg = ov.querySelector("#cam-st");
-    var engBadge = ov.querySelector("#cam-eng");
     var cv = document.createElement("canvas");
     var ctx = cv.getContext("2d", { willReadFrequently: true });
     var ocrCv = document.createElement("canvas");
@@ -996,12 +1022,11 @@
 
     loadZXing().then(function (zx) {
       zxReady = !!zx;
-      if (active && engBadge && zxReady) engBadge.textContent = "ZXing-C++";
       if (active && stMsg && zxReady) stMsg.textContent = "Aponte para QR, Código de Barras ou texto BR...";
     });
     loadZBar().then(function (sc) {
       zScanner = sc;
-      if (active && stMsg && !zxReady && sc) stMsg.textContent = "Aponte para QR Code ou Código de Barras...";
+      if (active && stMsg && !zxReady && sc) stMsg.textContent = "Aponte para QR, Código de Barras ou texto BR...";
     });
     loadOcrWorker().then(function (w) { ocrWorker = w; });
 
@@ -1018,7 +1043,7 @@
       return /^(?:SPX)?BR[A-Z0-9]{13}$/.test(code);
     }
 
-    function finishWith(raw, instant, src) {
+    function finishWith(raw, instant) {
       var val = extractCode(raw);
       if (!val || !active) return false;
       if (!instant && !isPrioritySpx(val)) {
@@ -1027,11 +1052,11 @@
         if (lastCandidateCount < 2) return false;
       }
       if (frEl) frEl.className = "xcam-v2-fr st-ok";
-      if (stMsg) stMsg.textContent = (src ? (src + ": ") : "") + val;
+      if (stMsg) stMsg.textContent = "Código lido: " + val;
       if (!triggerNativeHaptic('lookup')) {
         try { if (navigator.vibrate) navigator.vibrate(40); } catch (_) {}
       }
-      stop();
+      stop(false);
       onCode(val);
       return true;
     }
@@ -1100,31 +1125,31 @@
           return decodeWithZXing(fullData, true);
         }).then(function (zxHits) {
           var hit = pickBestHit(zxHits);
-          if (hit && finishWith(hit, true, "ZXing-C++")) return;
+          if (hit && finishWith(hit, true)) return;
           return decodeWithZXing(enhData, true);
         }).then(function (zxHits2) {
           if (zxHits2 === undefined) return;
           var hit2 = pickBestHit(zxHits2);
-          if (hit2 && finishWith(hit2, true, "ZXing-C++")) return;
+          if (hit2 && finishWith(hit2, true)) return;
           var qrHit = decodeWithJsQR(fullData);
-          if (qrHit && finishWith(qrHit, true, "jsQR")) return;
+          if (qrHit && finishWith(qrHit, true)) return;
           return loadZBar().then(function (sc) {
             zScanner = sc;
             return decodeWithZBar(enhData);
           });
         }).then(function (zHit) {
           if (zHit === undefined) return;
-          if (zHit && finishWith(zHit, true, "ZBar")) return;
+          if (zHit && finishWith(zHit, true)) return;
           return loadOcrWorker().then(function (w) {
             if (!w) return "";
-            stMsg.textContent = "Tentando leitura de texto (OCR)...";
+            stMsg.textContent = "Analisando texto da etiqueta...";
             return w.recognize(im).then(function (res) {
               return extractSpxBrFromOcr(res && res.data ? res.data.text : "");
             }).catch(function () { return ""; });
           });
         }).then(function (ocrHit) {
           if (ocrHit === undefined) return;
-          if (ocrHit && finishWith(ocrHit, true, "Auto-OCR")) return;
+          if (ocrHit && finishWith(ocrHit, true)) return;
           stMsg.textContent = "Nenhum código encontrado na foto. Tente aproximar.";
         });
       };
@@ -1201,7 +1226,7 @@
           boostOn = !boostOn;
           bBtn.classList.toggle("on-red", boostOn);
           bBtn.textContent = boostOn ? "Reforço ON" : "Reforço";
-          if (stMsg) stMsg.textContent = boostOn ? "Reforço ativo: denoiser + nitidez" : "Aponte para QR, Código de Barras ou texto BR...";
+          if (stMsg) stMsg.textContent = boostOn ? "Modo reforço ativo para etiqueta danificada" : "Aponte para QR, Código de Barras ou texto BR...";
         };
       }
       vfEl.addEventListener("click", function (e) {
@@ -1219,7 +1244,7 @@
       if (typeof window.BarcodeDetector !== "undefined") {
         try { bd = new window.BarcodeDetector({ formats: ["qr_code", "code_128", "code_39", "code_93", "ean_13"] }); } catch (_) { bd = null; }
       }
-      if (!zxReady) stMsg.textContent = "Aponte para QR Code, Código de Barras ou texto BR...";
+      stMsg.textContent = "Aponte para QR, Código de Barras ou texto BR...";
 
       function scheduleOcr() {
         if (active) ocrTimer = setTimeout(ocrTick, 750);
@@ -1238,7 +1263,8 @@
           var w = Math.min(900, cw), h = Math.round(ch * (w / cw));
           ocrCv.width = w; ocrCv.height = h;
           ocrCtx.drawImage(v, sx, sy, cw, ch, 0, 0, w, h);
-          enhanceScanImageData(ocrCtx.getImageData(0, 0, w, h));
+          var ocrImg = ocrCtx.getImageData(0, 0, w, h);
+          ocrCtx.putImageData(enhanceScanImageData(ocrImg), 0, 0);
           ocrWorker.recognize(ocrCv).then(function (res) {
             if (!active) return;
             var hit = extractSpxBrFromOcr(res && res.data ? res.data.text : "");
@@ -1247,7 +1273,7 @@
               else { ocrCand = hit; ocrCandCnt = 1; }
               if (ocrCandCnt >= 2) {
                 if (frEl) frEl.className = "xcam-v2-fr st-ocr";
-                finishWith(hit, true, "Auto-OCR");
+                finishWith(hit, true);
                 return;
               }
             }
@@ -1279,23 +1305,23 @@
 
         p.then(function (hit1) {
           if (!active) return true;
-          if (hit1 && finishWith(hit1, false, zxReady ? "ZXing-C++" : "ZBar")) return true;
+          if (hit1 && finishWith(hit1, false)) return true;
           if (zxReady && zScanner) {
             return decodeWithZBar(imgData).then(function (zHit) {
               if (!active) return true;
-              if (zHit && finishWith(zHit, false, "ZBar")) return true;
+              if (zHit && finishWith(zHit, false)) return true;
               var qHit = decodeWithJsQR(imgData);
-              if (qHit && finishWith(qHit, false, "jsQR")) return true;
+              if (qHit && finishWith(qHit, false)) return true;
               return false;
             });
           }
           var qHit2 = decodeWithJsQR(imgData);
-          if (qHit2 && finishWith(qHit2, false, "jsQR")) return true;
+          if (qHit2 && finishWith(qHit2, false)) return true;
           if (bd) {
             return bd.detect(v).then(function (codes) {
               if (!active) return true;
               var hit = codes && codes.length ? pickBestHit(codes.map(function (c) { return c.rawValue; })) : "";
-              return !!(hit && finishWith(hit, false, "Nativo"));
+              return !!(hit && finishWith(hit, false));
             }).catch(function () { return false; });
           }
           return false;
@@ -1628,62 +1654,100 @@
 
   function openParcelCamera() {
     unlockParcelAudio();
-    var stream = null, timer = null, active = true, tickBusy = false, frameIdx = 0;
+    var stream = null, timer = null, ocrTimer = null, cornerTimer = null;
+    var active = true, stopped = false, tickBusy = false, ocrBusy = false, frameIdx = 0;
     var mode = S.psCamMode === 'multi' ? 'multi' : 'single';
+    var boostOn = false, torchOn = false, zoomIdx = 0;
+    var ocrCand = '', ocrCandCnt = 0;
     var recentMap = {};
     var inFlight = {};
     var lastCandidate = '', lastCandidateCount = 0;
+    var taskLabel = (S.psTask && S.psTask.task_id) ? (' &bull; ' + esc(S.psTask.task_id)) : '';
 
     var ov = document.createElement('div');
-    ov.className = 'xcam';
-    ov.style.cssText = 'justify-content:flex-start;padding:max(14px,env(safe-area-inset-top)) 12px max(18px,env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;';
-    ov.innerHTML = '<div style="width:100' + P + ';max-width:400px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">'
-      + '<strong style="font-size:14.5px;color:#fff;">Parcel Sweeper</strong>'
-      + '<div style="display:flex;gap:6px;align-items:center;">'
-      + '<button type="button" id="ps-cam-snd" style="background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:6px;padding:5px 9px;font-size:11.5px;font-weight:600;">' + (S.psSound ? 'Som ON' : 'Som OFF') + '</button>'
-      + '<button type="button" id="ps-cam-cls" style="background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.32);border-radius:6px;padding:5px 11px;font-size:12px;font-weight:600;">Fechar</button>'
+    ov.className = 'xcam-v2';
+    ov.innerHTML = '<div class="xcam-v2-hd">'
+      + '<div class="xhl">'
+      + '<button type="button" class="xb" id="ps-cam-bk" aria-label="Fechar" style="padding:6px 8px;min-height:34px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;">' + svgBack + '</button>'
+      + '<div style="min-width:0;"><div class="xt">Parcel Sweeper</div><div class="xs" id="ps-cam-sub">' + (mode === 'multi' ? 'Contínuo' : 'Unitário') + taskLabel + '</div></div>'
+      + '</div>'
+      + '<div class="xa">'
+      + '<button type="button" class="xb' + (S.psSound ? ' on-amber' : '') + '" id="ps-cam-snd" style="min-height:34px;padding:6px 9px;font-size:12px;' + (S.psSound ? '' : 'background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;') + '">' + (S.psSound ? 'Som ON' : 'Som OFF') + '</button>'
+      + '<button type="button" class="xb" id="ps-cam-cls" style="min-height:34px;padding:6px 10px;font-size:12px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;">Fechar</button>'
       + '</div></div>'
-      + '<div style="width:100' + P + ';max-width:400px;flex-shrink:0;display:flex;gap:6px;margin-bottom:8px;">'
-      + '<button type="button" id="ps-m-single" style="flex:1;min-height:34px;border-radius:6px;font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,.28);' + (mode === 'single' ? 'background:#FFFFFF;color:#111827;' : 'background:rgba(255,255,255,.1);color:#E5E7EB;') + '">Unitário (fecha)</button>'
-      + '<button type="button" id="ps-m-multi" style="flex:1;min-height:34px;border-radius:6px;font-size:12px;font-weight:600;border:1px solid rgba(255,255,255,.28);' + (mode === 'multi' ? 'background:#FFFFFF;color:#111827;' : 'background:rgba(255,255,255,.1);color:#E5E7EB;') + '">Contínuo (multi)</button>'
+      + '<div class="xsg xcam-v2-pmode" id="ps-m-bar">'
+      + '<button type="button" class="xsgb' + (mode === 'single' ? ' on' : '') + '" id="ps-m-single">Unitário</button>'
+      + '<button type="button" class="xsgb' + (mode === 'multi' ? ' on' : '') + '" id="ps-m-multi">Contínuo</button>'
+      + '<div class="xsg-line" id="ps-m-line"></div>'
       + '</div>'
-      + '<div id="ps-cam-box" style="position:relative;width:100' + P + ';max-width:400px;height:42vh;min-height:240px;max-height:340px;flex-shrink:0;border-radius:10px;overflow:hidden;background:#000;border:1px solid rgba(255,255,255,.18);">'
-      + '<video id="sx-vid" autoplay playsinline webkit-playsinline muted style="position:absolute;inset:0;width:100' + P + ';height:100' + P + ';max-width:none;border:0;border-radius:0;background:#000;object-fit:cover;display:block;"></video>'
-      + '<div id="ps-cam-frame" style="position:absolute;left:7' + P + ';right:7' + P + ';top:50' + P + ';height:132px;transform:translateY(-50' + P + ');border:2.5px solid #E03E23;border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.34);pointer-events:none;transition:border-color .15s;"></div>'
-      + '<div id="ps-cam-tools" style="position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:2;"></div>'
+      + '<div class="xcam-v2-vf" id="ps-cam-vf">'
+      + '<video id="sx-vid" autoplay playsinline webkit-playsinline muted></video>'
+      + '<div class="xcam-v2-fr" id="ps-cam-frame" style="height:136px;"><div class="xcam-v2-c tl"></div><div class="xcam-v2-c tr"></div><div class="xcam-v2-c bl"></div><div class="xcam-v2-c br"></div><div class="xcam-v2-sw"></div></div>'
+      + '<div class="xcam-v2-optbar" id="ps-cam-optbar">'
+      + '<button type="button" class="xcam-v2-opt" id="ps-cam-zoom">1x</button>'
+      + '<button type="button" class="xcam-v2-opt" id="ps-cam-torch">Luz</button>'
+      + '<button type="button" class="xcam-v2-opt" id="ps-cam-boost">Reforço</button>'
+      + '</div></div>'
+      + '<div class="xcam-v2-dock">'
+      + '<div class="xcam-v2-ban" id="ps-cam-banner">Aponte para QR, Código de Barras ou texto BR...</div>'
+      + '<div style="display:grid;grid-template-columns:1fr auto;gap:6px;">'
+      + '<label for="ps-qr-file" class="xb" style="cursor:pointer;min-height:36px;font-size:12px;">Foto do Código<input id="ps-qr-file" type="file" accept="image/*" capture="environment" style="display:none;"></label>'
+      + '<button type="button" class="xb" id="ps-cam-type" style="min-height:36px;padding:0 14px;font-size:12px;">Digitar</button>'
       + '</div>'
-      + '<div id="ps-cam-banner" style="width:100' + P + ';max-width:400px;flex-shrink:0;margin-top:8px;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#E5E7EB;text-align:center;font-size:12.5px;">Aponte para o QR Code ou Código de Barras (BR / SPXBR)...</div>'
-      + '<div style="width:100' + P + ';max-width:400px;flex-shrink:0;margin-top:8px;background:rgba(15,23,42,.82);border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:8px 10px;">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.5px;color:#CBD5E1;font-weight:600;">'
-      + '<span>Bipados na sessão</span><span id="ps-cam-cnt">' + S.psFeed.length + '</span>'
+      + '<div class="xcam-v2-sess">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.5px;font-weight:600;color:#525866;">'
+      + '<span>Bipados na sessão</span><span class="xg gnt" id="ps-cam-cnt" style="font-size:10.5px;">' + S.psFeed.length + '</span>'
       + '</div>'
-      + '<div id="ps-cam-list" style="max-height:175px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;"></div>'
-      + '</div>';
+      + '<div id="ps-cam-list" style="max-height:112px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;"></div>'
+      + '</div></div>';
     document.body.appendChild(ov);
 
+    var vfEl = ov.querySelector('#ps-cam-vf');
     var banner = ov.querySelector('#ps-cam-banner');
     var frameEl = ov.querySelector('#ps-cam-frame');
-    var toolsEl = ov.querySelector('#ps-cam-tools');
     var cntEl = ov.querySelector('#ps-cam-cnt');
     var listEl = ov.querySelector('#ps-cam-list');
+    var subEl = ov.querySelector('#ps-cam-sub');
     var btnSingle = ov.querySelector('#ps-m-single');
     var btnMulti = ov.querySelector('#ps-m-multi');
+    var modeLine = ov.querySelector('#ps-m-line');
     var btnSnd = ov.querySelector('#ps-cam-snd');
 
-    function paintFeed() {
+    function syncModeLine(instant) {
+      var activeBtn = mode === 'multi' ? btnMulti : btnSingle;
+      if (!activeBtn || !modeLine) return;
+      if (instant) {
+        var prev = modeLine.style.transition;
+        modeLine.style.transition = 'none';
+        modeLine.style.width = activeBtn.offsetWidth + 'px';
+        modeLine.style.transform = 'translateX(' + activeBtn.offsetLeft + 'px)';
+        void modeLine.offsetWidth;
+        modeLine.style.transition = prev;
+      } else {
+        modeLine.style.width = activeBtn.offsetWidth + 'px';
+        modeLine.style.transform = 'translateX(' + activeBtn.offsetLeft + 'px)';
+      }
+    }
+
+    function setCornerColor(hex) {
+      if (!frameEl) return;
+      frameEl.querySelectorAll('.xcam-v2-c').forEach(function (c) { c.style.borderColor = hex || ''; });
+    }
+
+    function paintFeed(animateFirst) {
       if (cntEl) cntEl.textContent = String(S.psFeed.length);
       if (!listEl) return;
       if (!S.psFeed.length) {
-        listEl.innerHTML = '<div style="font-size:11.5px;color:#94A3B8;text-align:center;padding:8px 0;">Nenhum BR bipado ainda.</div>';
+        listEl.innerHTML = '<div style="font-size:11.5px;color:#6B7280;text-align:center;padding:8px 0;">Nenhum BR bipado ainda.</div>';
         return;
       }
       var html = '';
-      S.psFeed.slice(0, 20).forEach(function (it) {
+      S.psFeed.slice(0, 20).forEach(function (it, idx) {
         var c = PARCEL_CATS[it.cat] || PARCEL_CATS.delivery;
-        html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;background:' + c.bg + ';border:1px solid ' + c.bd + ';color:' + c.fg + ';">'
-          + '<span style="font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:#111827;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(it.br) + '</span>'
+        html += '<div class="xcam-v2-srow' + (animateFirst && idx === 0 ? ' in' : '') + '" style="background:' + c.bg + ';border-color:' + c.bd + ';color:' + c.fg + ';">'
+          + '<span style="font-family:monospace;font-size:11.5px;font-weight:700;color:#111827;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(it.br) + '</span>'
           + '<span style="display:flex;align-items:center;gap:6px;flex-shrink:0;">'
-          + '<span style="font-size:10px;color:#64748B;font-variant-numeric:tabular-nums;">' + esc(it.ts || '') + '</span>'
+          + '<span style="font-size:10px;color:#6B7280;font-variant-numeric:tabular-nums;">' + esc(it.ts || '') + '</span>'
           + '<span style="font-size:10.5px;font-weight:700;">' + esc(c.short) + '</span>'
           + '</span></div>';
       });
@@ -1693,56 +1757,86 @@
     function paintBanner(entry) {
       if (!banner) return;
       var c = PARCEL_CATS[entry.cat] || PARCEL_CATS.delivery;
+      banner.classList.remove('in');
+      void banner.offsetWidth;
       banner.style.background = c.solid;
       banner.style.borderColor = c.bd;
       banner.style.color = '#FFFFFF';
-      banner.innerHTML = '<div style="font-size:16px;font-weight:800;letter-spacing:.4px;">' + esc(c.label) + (entry.hv ? ' · HIGH VALUE' : '') + '</div>'
-        + '<div style="font-size:12.5px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums;">' + esc(entry.br) + '</div>'
+      banner.innerHTML = '<div style="font-size:14.5px;font-weight:800;letter-spacing:.3px;">' + esc(c.label) + (entry.hv ? ' · HIGH VALUE' : '') + '</div>'
+        + '<div style="font-size:12px;font-weight:600;font-family:monospace;margin-top:2px;">' + esc(entry.br) + '</div>'
         + (entry.msg ? '<div style="font-size:11px;opacity:.92;margin-top:1px;">' + esc(entry.msg) + '</div>' : '');
-      if (frameEl) {
-        frameEl.style.borderColor = c.solid;
-        setTimeout(function () { if (active && frameEl) frameEl.style.borderColor = '#E03E23'; }, 900);
-      }
+      banner.classList.add('in');
+      setCornerColor(c.solid);
+      clearTimeout(cornerTimer);
+      cornerTimer = setTimeout(function () { if (active) setCornerColor(''); }, 900);
     }
 
-    function paintModeBtns() {
+    function paintModeBtns(instant) {
       S.psCamMode = mode;
-      btnSingle.style.background = mode === 'single' ? '#FFFFFF' : 'rgba(255,255,255,.1)';
-      btnSingle.style.color = mode === 'single' ? '#111827' : '#E5E7EB';
-      btnMulti.style.background = mode === 'multi' ? '#FFFFFF' : 'rgba(255,255,255,.1)';
-      btnMulti.style.color = mode === 'multi' ? '#111827' : '#E5E7EB';
+      btnSingle.classList.toggle('on', mode === 'single');
+      btnMulti.classList.toggle('on', mode === 'multi');
+      if (subEl) subEl.innerHTML = (mode === 'multi' ? 'Contínuo' : 'Unitário') + taskLabel;
+      syncModeLine(instant);
     }
 
-    paintFeed();
-    btnSingle.onclick = function () { mode = 'single'; paintModeBtns(); };
-    btnMulti.onclick = function () { mode = 'multi'; paintModeBtns(); };
+    paintFeed(false);
+    paintModeBtns(true);
+    btnSingle.onclick = function () { mode = 'single'; paintModeBtns(false); };
+    btnMulti.onclick = function () { mode = 'multi'; paintModeBtns(false); };
     btnSnd.onclick = function () {
       S.psSound = !S.psSound;
       btnSnd.textContent = S.psSound ? 'Som ON' : 'Som OFF';
-      if (S.psSound) playParcelTone('delivery');
+      btnSnd.classList.toggle('on-amber', S.psSound);
+      if (S.psSound) {
+        btnSnd.style.background = '';
+        btnSnd.style.borderColor = '';
+        btnSnd.style.color = '';
+        playParcelTone('delivery');
+      } else {
+        btnSnd.style.background = 'rgba(255,255,255,.15)';
+        btnSnd.style.borderColor = 'rgba(255,255,255,.3)';
+        btnSnd.style.color = '#fff';
+      }
     };
 
-    function stop() {
+    function stop(immediate, focusInput) {
+      if (stopped) return;
+      stopped = true;
       active = false;
       if (timer) { clearTimeout(timer); timer = null; }
+      if (ocrTimer) { clearTimeout(ocrTimer); ocrTimer = null; }
+      clearTimeout(cornerTimer);
       if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {} }
-      ov.remove();
       window.__sxCamStop = null;
       if (S.mod === 'parcel') draw({ silent: true });
+      if (focusInput) {
+        var inp = root.querySelector('#sxpsin');
+        if (inp) {
+          inp.focus();
+          try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {}
+        }
+      }
+      if (immediate) {
+        ov.remove();
+      } else {
+        ov.classList.add('leaving');
+        setTimeout(function () { if (ov.parentNode) ov.remove(); }, 185);
+      }
     }
-    window.__sxCamStop = stop;
-    ov.querySelector('#ps-cam-cls').onclick = stop;
+    window.__sxCamStop = function () { stop(true, false); };
+    ov.querySelector('#ps-cam-bk').onclick = function () { stop(false, false); };
+    ov.querySelector('#ps-cam-cls').onclick = function () { stop(false, false); };
+    ov.querySelector('#ps-cam-type').onclick = function () { stop(false, true); };
 
     var cv = document.createElement('canvas');
     var ctx = cv.getContext('2d', { willReadFrequently: true });
+    var ocrCv = document.createElement('canvas');
+    var ocrCtx = ocrCv.getContext('2d', { willReadFrequently: true });
     var qrFn = null;
     try { qrFn = getJsQR(); } catch (_) { qrFn = null; }
     var zScanner = null;
     var zxReady = false;
     var ocrWorker = null;
-    var ocrTimer = null, ocrBusy = false, ocrCand = '', ocrCandCnt = 0;
-    var ocrCv = document.createElement('canvas');
-    var ocrCtx = ocrCv.getContext('2d', { willReadFrequently: true });
     loadZXing().then(function (zx) { zxReady = !!zx; });
     loadZBar().then(function (sc) { zScanner = sc; });
     loadOcrWorker().then(function (w) { ocrWorker = w; });
@@ -1772,13 +1866,14 @@
       inFlight[val] = true;
 
       if (mode === 'single') {
-        stop();
+        stop(false, false);
         submitParcelScan(val);
         return true;
       }
 
       if (banner) {
-        banner.style.background = 'rgba(255,255,255,.16)';
+        banner.style.background = '#1D222B';
+        banner.style.borderColor = '#2A313D';
         banner.style.color = '#FFFFFF';
         banner.textContent = 'Processando ' + val + '...';
       }
@@ -1786,12 +1881,12 @@
         delete inFlight[val];
         if (!active || !entry) return;
         paintBanner(entry);
-        paintFeed();
+        paintFeed(true);
       });
       return false;
     }
 
-    function captureToCanvas(srcEl, sw, sh, mMode, boostContrast) {
+    function captureToCanvas(srcEl, sw, sh, mMode, enhance) {
       if (!ctx || !sw || !sh) return null;
       var sx = 0, sy = 0, cw = sw, ch = sh, maxD = 1280;
       if (mMode === 'wide') {
@@ -1804,12 +1899,9 @@
       var scale = Math.min(1, maxD / Math.max(cw, ch));
       var w = Math.max(1, Math.round(cw * scale)), h = Math.max(1, Math.round(ch * scale));
       cv.width = w; cv.height = h;
-      try {
-        ctx.filter = boostContrast ? 'grayscale(1) contrast(1.65) brightness(1.05)' : 'none';
-      } catch (_) {}
       ctx.drawImage(srcEl, sx, sy, cw, ch, 0, 0, w, h);
-      try { ctx.filter = 'none'; } catch (_) {}
-      return ctx.getImageData(0, 0, w, h);
+      var imgData = ctx.getImageData(0, 0, w, h);
+      return enhance ? enhanceScanImageData(imgData) : imgData;
     }
 
     function pickBest(list) {
@@ -1821,6 +1913,81 @@
         if (!best) best = t;
       }
       return best;
+    }
+
+    function decodeWithZBarParcel(imgData) {
+      if (!zScanner || !window.zbarWasm || !imgData) return Promise.resolve('');
+      return window.zbarWasm.scanImageData(imgData, zScanner).then(function (syms) {
+        var vals = [];
+        for (var i = 0; i < (syms || []).length; i++) { try { vals.push(syms[i].decode()); } catch (_) {} }
+        return pickBest(vals);
+      }).catch(function () { return ''; });
+    }
+
+    var fileInput = ov.querySelector('#ps-qr-file');
+    if (fileInput) {
+      fileInput.onchange = function () {
+        var f = fileInput.files && fileInput.files[0];
+        if (!f) return;
+        if (banner) {
+          banner.style.background = '#1D222B';
+          banner.style.borderColor = '#2A313D';
+          banner.style.color = '#FFFFFF';
+          banner.textContent = 'Lendo código da foto...';
+        }
+        var imgUrl = URL.createObjectURL(f);
+        var im = new Image();
+        im.onload = function () {
+          URL.revokeObjectURL(imgUrl);
+          var sw = im.naturalWidth || im.width, sh = im.naturalHeight || im.height;
+          var fullData = captureToCanvas(im, sw, sh, 'full', false);
+          var enhData = captureToCanvas(im, sw, sh, 'full', true);
+          loadZXing().then(function () {
+            return decodeWithZXing(fullData, true);
+          }).then(function (hits) {
+            var h1 = pickBest(hits);
+            if (h1) { handleHit(h1); return; }
+            return decodeWithZXing(enhData, true);
+          }).then(function (hits2) {
+            if (hits2 === undefined) return;
+            var h2 = pickBest(hits2);
+            if (h2) { handleHit(h2); return; }
+            return loadZBar().then(function (sc) {
+              zScanner = sc;
+              return decodeWithZBarParcel(enhData);
+            });
+          }).then(function (zHit) {
+            if (zHit === undefined) return;
+            if (zHit) { handleHit(zHit); return; }
+            if (qrFn && fullData) {
+              var q = qrFn(fullData.data, fullData.width, fullData.height, { inversionAttempts: 'attemptBoth' });
+              if (q && q.data) { handleHit(q.data); return; }
+            }
+            return loadOcrWorker().then(function (w) {
+              if (!w) return '';
+              if (banner) banner.textContent = 'Analisando texto da etiqueta...';
+              return w.recognize(im).then(function (res) {
+                return extractSpxBrFromOcr(res && res.data ? res.data.text : '');
+              }).catch(function () { return ''; });
+            });
+          }).then(function (ocrHit) {
+            if (ocrHit === undefined) return;
+            if (ocrHit) { handleHit(ocrHit); return; }
+            if (banner) {
+              banner.style.background = '';
+              banner.style.borderColor = '';
+              banner.style.color = '';
+              banner.textContent = 'Nenhum código encontrado na foto. Tente aproximar.';
+            }
+          });
+        };
+        im.onerror = function () {
+          URL.revokeObjectURL(imgUrl);
+          if (banner) banner.textContent = 'Erro ao abrir imagem.';
+        };
+        im.src = imgUrl;
+        try { fileInput.value = ''; } catch (_) {}
+      };
     }
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -1845,77 +2012,135 @@
       var pr = v.play ? v.play() : null;
       if (pr && pr.catch) pr.catch(function () {});
 
-      // Torch & Zoom controls when supported by device camera
-      try {
-        var track = s.getVideoTracks && s.getVideoTracks()[0];
-        var caps = track && track.getCapabilities ? track.getCapabilities() : null;
-        if (caps && toolsEl) {
-          if (caps.torch) {
-            var torchOn = false;
-            var tb = document.createElement('button');
-            tb.type = 'button';
-            tb.textContent = 'Luz';
-            tb.style.cssText = 'background:rgba(15,23,42,.72);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:5px 9px;font-size:11.5px;font-weight:600;';
-            tb.onclick = function () {
-              torchOn = !torchOn;
-              track.applyConstraints({ advanced: [{ torch: torchOn }] }).then(function () {
-                tb.style.background = torchOn ? '#F59E0B' : 'rgba(15,23,42,.72)';
-                tb.style.color = torchOn ? '#111827' : '#fff';
-              }).catch(function () { torchOn = !torchOn; });
-            };
-            toolsEl.appendChild(tb);
+      var track = s.getVideoTracks && s.getVideoTracks()[0];
+      var caps = (track && track.getCapabilities) ? track.getCapabilities() : {};
+      var zBtn = ov.querySelector('#ps-cam-zoom');
+      var tBtn = ov.querySelector('#ps-cam-torch');
+      var bBtn = ov.querySelector('#ps-cam-boost');
+      var zSteps = (caps && caps.zoom && caps.zoom.max >= 1.5)
+        ? [1, Math.min(caps.zoom.max, 1.5), Math.min(caps.zoom.max, 2)].filter(function (z, i, a) { return a.indexOf(z) === i; })
+        : [1];
+      if (zBtn) {
+        if (zSteps.length < 2) zBtn.style.display = 'none';
+        zBtn.onclick = function (e) {
+          e.stopPropagation();
+          zoomIdx = (zoomIdx + 1) % zSteps.length;
+          var zv = zSteps[zoomIdx];
+          if (track && track.applyConstraints) {
+            track.applyConstraints({ advanced: [{ zoom: zv }] }).catch(function () {});
           }
-          if (caps.zoom && caps.zoom.max >= 1.5) {
-            var zSteps = [1, Math.min(caps.zoom.max, 1.5), Math.min(caps.zoom.max, 2)].filter(function (z, i, a) { return a.indexOf(z) === i; });
-            var zi = 0;
-            var zb = document.createElement('button');
-            zb.type = 'button';
-            zb.textContent = '1x';
-            zb.style.cssText = 'background:rgba(15,23,42,.72);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:5px 9px;font-size:11.5px;font-weight:600;';
-            zb.onclick = function () {
-              zi = (zi + 1) % zSteps.length;
-              var zVal = zSteps[zi];
-              track.applyConstraints({ advanced: [{ zoom: zVal }] }).then(function () {
-                zb.textContent = (Math.round(zVal * 10) / 10) + 'x';
-              }).catch(function () {});
-            };
-            toolsEl.appendChild(zb);
+          zBtn.textContent = (Math.round(zv * 10) / 10) + 'x';
+        };
+      }
+      if (tBtn) {
+        if (!caps || !caps.torch) tBtn.style.display = 'none';
+        tBtn.onclick = function (e) {
+          e.stopPropagation();
+          torchOn = !torchOn;
+          if (track && track.applyConstraints) {
+            track.applyConstraints({ advanced: [{ torch: torchOn }] }).then(function () {
+              tBtn.classList.toggle('on-amber', torchOn);
+            }).catch(function () { torchOn = !torchOn; });
           }
-        }
-      } catch (_) {}
+        };
+      }
+      if (bBtn) {
+        bBtn.onclick = function (e) {
+          e.stopPropagation();
+          boostOn = !boostOn;
+          bBtn.classList.toggle('on-red', boostOn);
+          bBtn.textContent = boostOn ? 'Reforço ON' : 'Reforço';
+        };
+      }
+      vfEl.addEventListener('click', function (e) {
+        if (e.target.closest('#ps-cam-optbar')) return;
+        var rect = vfEl.getBoundingClientRect();
+        var ret = document.createElement('div');
+        ret.className = 'xcam-v2-focus';
+        ret.style.left = (e.clientX - rect.left) + 'px';
+        ret.style.top = (e.clientY - rect.top) + 'px';
+        vfEl.appendChild(ret);
+        setTimeout(function () { if (ret.parentNode) ret.remove(); }, 700);
+      });
 
       var bd = null;
       if (typeof window.BarcodeDetector !== 'undefined') {
         try { bd = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'code_93', 'ean_13'] }); } catch (_) { bd = null; }
       }
 
-      function schedule() { if (active) timer = setTimeout(tick, 50); }
+      function scheduleOcr() {
+        if (active) ocrTimer = setTimeout(ocrTick, 750);
+      }
+      function ocrTick() {
+        if (!active) return;
+        if (ocrBusy || !ocrWorker || v.readyState < 2 || !v.videoWidth || !v.videoHeight) {
+          scheduleOcr();
+          return;
+        }
+        ocrBusy = true;
+        try {
+          var sw = v.videoWidth, sh = v.videoHeight;
+          var cw = Math.round(sw * 0.88), ch = Math.round(sh * 0.28);
+          var sx = Math.round((sw - cw) / 2), sy = Math.round((sh - ch) / 2);
+          var w = Math.min(900, cw), h = Math.round(ch * (w / cw));
+          ocrCv.width = w; ocrCv.height = h;
+          ocrCtx.drawImage(v, sx, sy, cw, ch, 0, 0, w, h);
+          var ocrImg = ocrCtx.getImageData(0, 0, w, h);
+          ocrCtx.putImageData(enhanceScanImageData(ocrImg), 0, 0);
+          ocrWorker.recognize(ocrCv).then(function (res) {
+            if (!active) return;
+            var hit = extractSpxBrFromOcr(res && res.data ? res.data.text : '');
+            if (hit) {
+              if (hit === ocrCand) ocrCandCnt++;
+              else { ocrCand = hit; ocrCandCnt = 1; }
+              if (ocrCandCnt >= 2) {
+                ocrCandCnt = 0;
+                handleHit(hit);
+              }
+            }
+          }).catch(function () {}).finally(function () {
+            ocrBusy = false;
+            scheduleOcr();
+          });
+        } catch (_) {
+          ocrBusy = false;
+          scheduleOcr();
+        }
+      }
+      scheduleOcr();
+
+      function schedule() { if (active) timer = setTimeout(tick, 55); }
       function tick() {
         if (!active) return;
         if (tickBusy || v.readyState < 2 || !v.videoWidth || !v.videoHeight) { schedule(); return; }
         tickBusy = true;
         frameIdx++;
         var mMode = (frameIdx % 3 === 0) ? 'full' : ((frameIdx % 3 === 1) ? 'wide' : 'center');
-        var boost = (frameIdx % 2 === 0);
+        var doEnhance = boostOn || (frameIdx % 2 === 0);
         var imgData = null;
-        try { imgData = captureToCanvas(v, v.videoWidth, v.videoHeight, mMode, boost); } catch (_) {}
+        try { imgData = captureToCanvas(v, v.videoWidth, v.videoHeight, mMode, doEnhance); } catch (_) {}
 
         var p = zxReady && imgData
-          ? decodeWithZXing(boost ? enhanceScanImageData(imgData) : imgData, boost).then(function (hits) { return pickBest(hits); })
-          : ((zScanner && window.zbarWasm && imgData)
-              ? window.zbarWasm.scanImageData(imgData, zScanner).then(function (syms) {
-                  var vals = [];
-                  for (var i = 0; i < (syms || []).length; i++) { try { vals.push(syms[i].decode()); } catch (_) {} }
-                  return pickBest(vals);
-                }).catch(function () { return ''; })
-              : Promise.resolve(''));
+          ? decodeWithZXing(imgData, boostOn).then(function (hits) { return pickBest(hits); })
+          : decodeWithZBarParcel(imgData);
 
-        p.then(function (zHit) {
+        p.then(function (hit1) {
           if (!active) return true;
-          if (zHit && handleHit(zHit)) return true;
+          if (hit1 && handleHit(hit1)) return true;
+          if (zxReady && zScanner) {
+            return decodeWithZBarParcel(imgData).then(function (zHit) {
+              if (!active) return true;
+              if (zHit && handleHit(zHit)) return true;
+              if (qrFn && imgData) {
+                var q = qrFn(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'attemptBoth' });
+                if (q && q.data && handleHit(q.data)) return true;
+              }
+              return false;
+            });
+          }
           if (qrFn && imgData) {
-            var q = qrFn(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'attemptBoth' });
-            if (q && q.data && handleHit(q.data)) return true;
+            var q2 = qrFn(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'attemptBoth' });
+            if (q2 && q2.data && handleHit(q2.data)) return true;
           }
           if (bd) {
             return bd.detect(v).then(function (cs) {
@@ -2108,7 +2333,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.28</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.29</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -4536,7 +4761,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.28');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.29');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -4550,15 +4775,15 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.28');
+      subHtml = esc('Pesquisa de Pacotes • v6.29');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.28');
+      subHtml = esc('Single Inbound & Resolve • v6.29');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.28');
+        : esc('Separação & Bipagem • v6.29');
     }
 
     var h = '';
@@ -4660,7 +4885,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.28</span>'
+      + '<span>SPX Mobile v6.29</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
@@ -4907,7 +5132,7 @@
 
     var on = function (id, fn) { var el = root.querySelector('#' + id); if (el) el.onclick = fn; };
     on('sxhomego', function () { if (S.homeBr.trim()) { S.backStack.push({ mod: 'home', av: 't' }); openBr(S.homeBr.trim()); S.homeBr = ''; } });
-    on('sxhomecam', function () { openCamera(function (c) { S.backStack.push({ mod: 'home', av: 't' }); openBr(c); }); });
+    on('sxhomecam', function () { openCamera(function (c) { S.backStack.push({ mod: 'home', av: 't' }); openBr(c); }, { focusInputId: 'sxhomebr' }); });
     function filterConfBr(val) {
       var q = String(val != null ? val : S.pq).trim();
       S.pq = q;
@@ -4926,7 +5151,7 @@
       draw();
     }
     on('sxpqgo', function () { filterConfBr(S.pq); });
-    on('sxpqcam', function () { openCamera(function (c) { filterConfBr(c); }); });
+    on('sxpqcam', function () { openCamera(function (c) { filterConfBr(c); }, { focusInputId: 'sxpq' }); });
     on('sxcpall', function () { cpTxt(S.ml.map(function (p) { return p.shipment_id; }).join('\n')); });
     on('sxaa-cpall', function () { cpTxt(S.aaList.map(function (o) { return o.shipment_id; }).join('\n')); });
     on('sxaa-ref', function () { if (S.r && S.r.target_id) loadAutoAdd(S.r.target_id); });
@@ -4938,7 +5163,7 @@
       if (el) { el.value = ''; el.focus(); }
       if (cl) cl.style.display = 'none';
     });
-    on('sxbrcam', function () { openCamera(function (c) { openBr(c); }); });
+    on('sxbrcam', function () { openCamera(function (c) { openBr(c); }, { focusInputId: 'sxbr' }); });
     on('sxbexp', function () { S.brAllExp = !S.brAllExp; draw(); });
     on('sxbrev', function () { S.brRev = !S.brRev; draw(); });
     on('sxpath-tog', function () { S.brPathOpen = !S.brPathOpen; draw(); });
@@ -4957,7 +5182,7 @@
     });
     on('sxeahcam', function () {
       confirmLeaveEah(function () {
-        openCamera(function (c) { scanEahBr(c); });
+        openCamera(function (c) { scanEahBr(c); }, { focusInputId: 'sxeahbr' });
       }, '');
     });
     on('sxeahreset', function () {
@@ -5040,7 +5265,7 @@
     });
     on('sxvtfltb', function () { S.vtFltOpen = !S.vtFltOpen; draw(); });
     on('sxvtgo', function () { loadAuditTasks(); });
-    on('sxvtcam', function () { openCamera(function (c) { S.vq = c; loadAuditTasks(); }); });
+    on('sxvtcam', function () { openCamera(function (c) { S.vq = c; loadAuditTasks(); }, { focusInputId: 'sxvq' }); });
     on('sxvtapply', function () { S.vtFltOpen = false; loadAuditTasks(); });
     on('sxvtreset', function () {
       S.vq = ''; S.vtStatus = ''; S.vtStart = ''; S.vtEnd = ''; S.vtAt = ''; S.vtBr = ''; S.per = 'ALL';
@@ -5059,7 +5284,7 @@
         var u = String(c || '').toUpperCase();
         if (u.indexOf('BR') === 0) { S.rBr = u; S.rq = u; loadAuditRoutes(S.t, true); }
         else { S.rq = u; draw(); }
-      });
+      }, { focusInputId: 'sxrq' });
     });
     on('sxrapply', function () {
       S.rFltOpen = false;
