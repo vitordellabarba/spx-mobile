@@ -2728,7 +2728,9 @@
   function renderLhTimeCell(label, tsVal, dotTone) {
     var txt = tsVal ? fdt(tsVal) : '-';
     var dot = (tsVal && dotTone && dotTone !== 'nt') ? ('<span class="xdot t' + dotTone + '"></span>') : '';
-    return '<div class="xlh-ti"><div class="xlh-tl">' + label + '</div>'
+    return '<div class="xlh-ti"><div class="xlh-tl" style="display:flex;align-items:center;gap:3px;"><span>' + label + '</span>'
+      + '<button type="button" data-lhh="1" aria-label="O que significa ' + label + '" style="width:13px;height:13px;border-radius:50' + P + ';border:1px solid #C4C9D4;background:#FFFFFF;color:#6B7280;font-size:9px;font-weight:700;line-height:1;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">?</button>'
+      + '</div>'
       + '<div class="xlh-tv' + (tsVal ? '' : ' mut') + '">' + dot + '<span>' + esc(txt) + '</span></div></div>';
   }
 
@@ -3248,12 +3250,15 @@
       + '<div class="xlh-mbd">'
       + '<div class="xc"><div class="xsec" style="margin-bottom:6px;">Dados da Carreta</div>' + dadosRows + '</div>'
       + '<div class="xc"><div class="xsec" style="margin-bottom:4px;">Inbound &amp; Volumes</div>' + volHtml + '</div>'
-      + '<div class="xc"><div class="xsec" style="margin-bottom:4px;">Rota &amp; Horários por Estação</div>' + stopsHtml + '</div>'
+      + '<div class="xc"><div class="xrw" style="margin-bottom:4px;"><div class="xsec">Rota &amp; Horários por Estação</div><button type="button" data-lhh="1" style="border:1px solid #DCDFE6;background:#FFFFFF;color:#525866;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:600;cursor:pointer;">? Horários</button></div>' + stopsHtml + '</div>'
       + '<div class="xc"><div class="xsec" style="margin-bottom:4px;">Localização (GPS)</div><div id="sxlh-loc-box" style="font-size:12px;color:#858C97;padding:4px 0;">' + (trip.id ? 'Carregando localização...' : 'Indisponível para esta LT.') + '</div></div>'
       + '<div class="xc" style="margin-bottom:0;"><div class="xsec" style="margin-bottom:4px;">Registro</div>' + regRows + '</div>'
       + '</div></div>';
 
     root.appendChild(m);
+    m.querySelectorAll('[data-lhh]').forEach(function (b) {
+      b.onclick = function (ev) { ev.stopPropagation(); openLhLegendModal(); };
+    });
     var closeFn = function () { if (m.parentNode) m.parentNode.removeChild(m); };
     m.onclick = function (ev) { if (ev.target === m) closeFn(); };
     var clsBtn = m.querySelector('#sxlh-m-cls');
@@ -3294,7 +3299,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.38</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.39</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5724,7 +5729,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.38');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.39');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5738,18 +5743,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.38');
+      subHtml = esc('Pesquisa de Pacotes • v6.39');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.38');
+      subHtml = esc('Single Inbound & Resolve • v6.39');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.38');
+        : esc('Separação & Bipagem • v6.39');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.38');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.39');
     }
 
     var h = '';
@@ -5854,7 +5859,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.38</span>'
+      + '<span>SPX Mobile v6.39</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
@@ -6456,6 +6461,9 @@
       loadLinehaul(false);
     });
     on('sxlh-help', openLhLegendModal);
+    root.querySelectorAll('[data-lhh]').forEach(function (e) {
+      e.onclick = function (ev) { ev.stopPropagation(); openLhLegendModal(); };
+    });
     root.querySelectorAll('[data-lhid]').forEach(function (e) {
       e.onclick = function () {
         var id = e.getAttribute('data-lhid');
