@@ -554,7 +554,7 @@
     + '@keyframes sxRowIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}'
     + '@keyframes sxCamSweep{0'+P+'{transform:translateY(0);opacity:.25;}12'+P+'{opacity:.9;}50'+P+'{transform:translateY(128px);opacity:.9;}62'+P+'{opacity:.25;}100'+P+'{transform:translateY(0);opacity:.25;}}'
     + '@keyframes sxFocusPop{0'+P+'{opacity:0;transform:translate(-50'+P+',-50'+P+') scale(1.28);}25'+P+'{opacity:1;transform:translate(-50'+P+',-50'+P+') scale(1);}75'+P+'{opacity:1;transform:translate(-50'+P+',-50'+P+') scale(1);}100'+P+'{opacity:0;transform:translate(-50'+P+',-50'+P+') scale(.95);}}'
-    + '.xcam-v2{position:fixed;inset:0;z-index:2147483647;background:#11161F;display:flex;flex-direction:column;overflow:hidden;animation:sxCamIn 220ms cubic-bezier(.16,1,.3,1) both;}'
+    + '.xcam-v2{position:fixed;inset:0;z-index:2147483646;background:#11161F;display:flex;flex-direction:column;overflow:hidden;animation:sxCamIn 220ms cubic-bezier(.16,1,.3,1) both;}'
     + '.xcam-v2.leaving{animation:sxCamOut 175ms cubic-bezier(.4,0,1,1) both;pointer-events:none;}'
     + '.xcam-v2-hd{background:#E03E23;color:#FFFFFF;border-bottom:1px solid #C83018;padding:max(8px,env(safe-area-inset-top,0px)) 12px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;}'
     + '.xcam-v2-hd .xb.on-amber{background:#F59E0B;border-color:#D97706;color:#111827;}'
@@ -581,6 +581,14 @@
     + '.xcam-v2-sess{background:#FFFFFF;border:1px solid #EAECEF;border-radius:6px;padding:8px 10px;}'
     + '.xcam-v2-srow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;border:1px solid transparent;}'
     + '.xcam-v2-srow.in{animation:sxRowIn 200ms cubic-bezier(.16,1,.3,1) both;}'
+    + '.xcam-v2-body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;}'
+    + '.xcam-v2-grip{width:36px;height:4px;border-radius:2px;background:#CBD5E1;margin:0 auto 6px;}'
+    + '.xcam-v2-shbd{position:absolute;inset:0;background:rgba(17,24,39,.48);z-index:12;opacity:0;pointer-events:none;transition:opacity 220ms cubic-bezier(.16,1,.3,1);}'
+    + '.xcam-v2-shbd.open{opacity:1;pointer-events:auto;}.xcam-v2-shbd.dragging{transition:none;}'
+    + '.xcam-v2-sheet{position:absolute;left:0;right:0;bottom:0;height:86'+P+';background:#F5F6F8;border-top:1px solid #DCDFE6;border-radius:10px 10px 0 0;z-index:14;display:flex;flex-direction:column;transform:translateY(100'+P+');transition:transform 240ms cubic-bezier(.16,1,.3,1);padding-bottom:env(safe-area-inset-bottom,0px);}'
+    + '.xcam-v2-sheet.open{transform:translateY(0);}.xcam-v2-sheet.dragging{transition:none;}'
+    + '.xcam-v2-shhd{background:#FFFFFF;border-bottom:1px solid #EAECEF;border-radius:10px 10px 0 0;padding:8px 12px 10px;touch-action:none;user-select:none;-webkit-user-select:none;flex-shrink:0;}'
+    + '.xcam-v2-shlist{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 12px 14px;display:flex;flex-direction:column;gap:6px;}'
     + '@media (prefers-reduced-motion:reduce){#spx-suite-v6 *{animation:none!important;transition:none!important;}}';
 
   var stEl = document.createElement('style');
@@ -973,7 +981,7 @@
       + '<label for="sx-qr-file" class="xb xbo" style="cursor:pointer;min-height:40px;">Foto do Código<input id="sx-qr-file" type="file" accept="image/*" capture="environment" style="display:none;"></label>'
       + '<button type="button" class="xb" id="cam-cancel" style="min-height:40px;padding:0 14px;">Digitar</button>'
       + '</div></div>';
-    document.body.appendChild(ov);
+    root.appendChild(ov);
 
     function stop(immediate, focusId) {
       if (stopped) return;
@@ -1656,6 +1664,7 @@
     unlockParcelAudio();
     var stream = null, timer = null, ocrTimer = null, cornerTimer = null;
     var active = true, stopped = false, tickBusy = false, ocrBusy = false, frameIdx = 0;
+    var sheetOpen = false;
     var mode = S.psCamMode === 'multi' ? 'multi' : 'single';
     var boostOn = false, torchOn = false, zoomIdx = 0;
     var ocrCand = '', ocrCandCnt = 0;
@@ -1680,6 +1689,7 @@
       + '<button type="button" class="xsgb' + (mode === 'multi' ? ' on' : '') + '" id="ps-m-multi">Contínuo</button>'
       + '<div class="xsg-line" id="ps-m-line"></div>'
       + '</div>'
+      + '<div class="xcam-v2-body" id="ps-cam-body">'
       + '<div class="xcam-v2-vf" id="ps-cam-vf">'
       + '<video id="sx-vid" autoplay playsinline webkit-playsinline muted></video>'
       + '<div class="xcam-v2-fr" id="ps-cam-frame" style="height:136px;"><div class="xcam-v2-c tl"></div><div class="xcam-v2-c tr"></div><div class="xcam-v2-c bl"></div><div class="xcam-v2-c br"></div><div class="xcam-v2-sw"></div></div>'
@@ -1688,25 +1698,48 @@
       + '<button type="button" class="xcam-v2-opt" id="ps-cam-torch">Luz</button>'
       + '<button type="button" class="xcam-v2-opt" id="ps-cam-boost">Reforço</button>'
       + '</div></div>'
-      + '<div class="xcam-v2-dock">'
+      + '<div class="xcam-v2-dock" id="ps-cam-dock">'
       + '<div class="xcam-v2-ban" id="ps-cam-banner">Aponte para QR, Código de Barras ou texto BR...</div>'
       + '<div style="display:grid;grid-template-columns:1fr auto;gap:6px;">'
       + '<label for="ps-qr-file" class="xb" style="cursor:pointer;min-height:36px;font-size:12px;">Foto do Código<input id="ps-qr-file" type="file" accept="image/*" capture="environment" style="display:none;"></label>'
       + '<button type="button" class="xb" id="ps-cam-type" style="min-height:36px;padding:0 14px;font-size:12px;">Digitar</button>'
       + '</div>'
-      + '<div class="xcam-v2-sess">'
-      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.5px;font-weight:600;color:#525866;">'
-      + '<span>Bipados na sessão</span><span class="xg gnt" id="ps-cam-cnt" style="font-size:10.5px;">' + S.psFeed.length + '</span>'
+      + '<div class="xcam-v2-sess" id="ps-sess-card" style="touch-action:none;cursor:pointer;">'
+      + '<div class="xcam-v2-grip"></div>'
+      + '<div id="ps-sess-hd" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:11.5px;font-weight:600;color:#525866;">'
+      + '<span style="display:inline-flex;align-items:center;gap:6px;"><span>Bipados na sessão</span><span class="xg gnt" id="ps-cam-cnt" style="font-size:10.5px;">' + S.psFeed.length + '</span></span>'
+      + '<span style="font-size:11.5px;font-weight:600;color:#E03E23;">Ver lista &#9652;</span>'
       + '</div>'
-      + '<div id="ps-cam-list" style="max-height:112px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;"></div>'
+      + '<div id="ps-cam-list" style="display:flex;flex-direction:column;gap:5px;"></div>'
+      + '</div></div>'
+      + '<div class="xcam-v2-shbd" id="ps-sh-bd"></div>'
+      + '<div class="xcam-v2-sheet" id="ps-sheet">'
+      + '<div class="xcam-v2-shhd" id="ps-sh-hd">'
+      + '<div class="xcam-v2-grip"></div>'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">'
+      + '<span style="display:inline-flex;align-items:center;gap:6px;min-width:0;"><strong style="font-size:13.5px;color:#111827;">Bipados na sessão</strong><span class="xg gnt" id="ps-sh-cnt" style="font-size:10.5px;">' + S.psFeed.length + '</span></span>'
+      + '<span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">'
+      + '<button type="button" class="xb" id="ps-sh-clr" style="min-height:30px;padding:3px 9px;font-size:11.5px;' + (S.psFeed.length ? '' : 'display:none;') + '">Limpar</button>'
+      + '<button type="button" class="xb" id="ps-sh-cls" style="min-height:30px;padding:3px 9px;font-size:11.5px;color:#E03E23;border-color:#FCDAD3;background:#FFF5F2;">Recolher &#9662;</button>'
+      + '</span></div></div>'
+      + '<div class="xcam-v2-shlist" id="ps-sh-list"></div>'
       + '</div></div>';
-    document.body.appendChild(ov);
+    root.appendChild(ov);
 
     var vfEl = ov.querySelector('#ps-cam-vf');
+    var dockEl = ov.querySelector('#ps-cam-dock');
+    var sessCard = ov.querySelector('#ps-sess-card');
     var banner = ov.querySelector('#ps-cam-banner');
     var frameEl = ov.querySelector('#ps-cam-frame');
     var cntEl = ov.querySelector('#ps-cam-cnt');
     var listEl = ov.querySelector('#ps-cam-list');
+    var shBd = ov.querySelector('#ps-sh-bd');
+    var sheetEl = ov.querySelector('#ps-sheet');
+    var shHd = ov.querySelector('#ps-sh-hd');
+    var shCntEl = ov.querySelector('#ps-sh-cnt');
+    var shClrBtn = ov.querySelector('#ps-sh-clr');
+    var shClsBtn = ov.querySelector('#ps-sh-cls');
+    var shList = ov.querySelector('#ps-sh-list');
     var subEl = ov.querySelector('#ps-cam-sub');
     var btnSingle = ov.querySelector('#ps-m-single');
     var btnMulti = ov.querySelector('#ps-m-multi');
@@ -1735,24 +1768,174 @@
     }
 
     function paintFeed(animateFirst) {
-      if (cntEl) cntEl.textContent = String(S.psFeed.length);
-      if (!listEl) return;
-      if (!S.psFeed.length) {
-        listEl.innerHTML = '<div style="font-size:11.5px;color:#6B7280;text-align:center;padding:8px 0;">Nenhum BR bipado ainda.</div>';
-        return;
+      var tot = String(S.psFeed.length);
+      if (cntEl) cntEl.textContent = tot;
+      if (shCntEl) shCntEl.textContent = tot;
+      if (shClrBtn) shClrBtn.style.display = S.psFeed.length ? '' : 'none';
+      if (listEl) {
+        if (!S.psFeed.length) {
+          listEl.innerHTML = '<div style="font-size:11.5px;color:#6B7280;text-align:center;padding:6px 0;">Nenhum BR bipado ainda.</div>';
+        } else {
+          var pHtml = '';
+          S.psFeed.slice(0, 2).forEach(function (it, idx) {
+            var c = PARCEL_CATS[it.cat] || PARCEL_CATS.delivery;
+            pHtml += '<div class="xcam-v2-srow' + (animateFirst && idx === 0 ? ' in' : '') + '" style="background:' + c.bg + ';border-color:' + c.bd + ';color:' + c.fg + ';">'
+              + '<span style="font-family:monospace;font-size:11.5px;font-weight:700;color:#111827;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(it.br) + '</span>'
+              + '<span style="display:flex;align-items:center;gap:6px;flex-shrink:0;">'
+              + '<span style="font-size:10px;color:#6B7280;font-variant-numeric:tabular-nums;">' + esc(it.ts || '') + '</span>'
+              + '<span style="font-size:10.5px;font-weight:700;">' + esc(c.short) + '</span>'
+              + '</span></div>';
+          });
+          listEl.innerHTML = pHtml;
+        }
       }
-      var html = '';
-      S.psFeed.slice(0, 20).forEach(function (it, idx) {
-        var c = PARCEL_CATS[it.cat] || PARCEL_CATS.delivery;
-        html += '<div class="xcam-v2-srow' + (animateFirst && idx === 0 ? ' in' : '') + '" style="background:' + c.bg + ';border-color:' + c.bd + ';color:' + c.fg + ';">'
-          + '<span style="font-family:monospace;font-size:11.5px;font-weight:700;color:#111827;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(it.br) + '</span>'
-          + '<span style="display:flex;align-items:center;gap:6px;flex-shrink:0;">'
-          + '<span style="font-size:10px;color:#6B7280;font-variant-numeric:tabular-nums;">' + esc(it.ts || '') + '</span>'
-          + '<span style="font-size:10.5px;font-weight:700;">' + esc(c.short) + '</span>'
-          + '</span></div>';
-      });
-      listEl.innerHTML = html;
+      if (shList) {
+        if (!S.psFeed.length) {
+          shList.innerHTML = '<div style="font-size:12px;color:#6B7280;text-align:center;padding:24px 12px;">Nenhum BR bipado ainda.</div>';
+        } else {
+          var sHtml = '';
+          S.psFeed.forEach(function (it, idx) {
+            var c = PARCEL_CATS[it.cat] || PARCEL_CATS.delivery;
+            sHtml += '<div class="' + (animateFirst && idx === 0 ? 'xcam-v2-srow in' : '') + '" style="display:block;background:' + c.bg + ';border:1px solid ' + c.bd + ';border-radius:6px;padding:8px 10px;">'
+              + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">'
+              + '<span style="display:inline-flex;align-items:center;gap:6px;min-width:0;">'
+              + '<span style="font-family:monospace;font-size:12.5px;font-weight:700;color:#111827;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(it.br) + '</span>'
+              + '<button type="button" class="xcp" data-pscp="' + esc(it.br) + '" aria-label="Copiar BR" title="Copiar BR" style="padding:3px 6px;flex-shrink:0;">' + svgCopy + '</button>'
+              + '</span>'
+              + '<span style="display:flex;align-items:center;gap:6px;flex-shrink:0;">'
+              + '<span style="font-size:10.5px;color:#6B7280;font-variant-numeric:tabular-nums;">' + esc(it.ts || '') + '</span>'
+              + '<span style="font-size:10.5px;font-weight:700;color:' + c.fg + ';">' + esc(c.short) + '</span>'
+              + '</span></div>'
+              + (it.msg ? '<div style="font-size:11px;color:#525866;margin-top:3px;line-height:1.3;">' + esc(it.msg) + '</div>' : '')
+              + '</div>';
+          });
+          shList.innerHTML = sHtml;
+          shList.querySelectorAll('[data-pscp]').forEach(function (btn) {
+            btn.onclick = function (ev) {
+              ev.stopPropagation();
+              cpTxt(btn.getAttribute('data-pscp'));
+            };
+          });
+        }
+      }
     }
+
+    function openSheet() {
+      sheetOpen = true;
+      if (sheetEl) { sheetEl.style.transform = ''; sheetEl.classList.add('open'); }
+      if (shBd) { shBd.style.opacity = ''; shBd.style.pointerEvents = ''; shBd.classList.add('open'); }
+      paintFeed(false);
+    }
+
+    function closeSheet() {
+      sheetOpen = false;
+      if (sheetEl) { sheetEl.style.transform = ''; sheetEl.classList.remove('open'); }
+      if (shBd) { shBd.style.opacity = ''; shBd.style.pointerEvents = ''; shBd.classList.remove('open'); }
+    }
+
+    if (shBd) shBd.onclick = closeSheet;
+    if (shClsBtn) shClsBtn.onclick = closeSheet;
+    if (shClrBtn) {
+      shClrBtn.onclick = function () {
+        S.psFeed = [];
+        S.psLast = null;
+        if (banner) {
+          banner.style.background = '';
+          banner.style.borderColor = '';
+          banner.style.color = '';
+          banner.textContent = 'Aponte para QR, Código de Barras ou texto BR...';
+        }
+        paintFeed(false);
+        toast('Lista da sessão limpa');
+      };
+    }
+
+    var shDragMode = '', shStartX = 0, shStartY = 0, shDragging = false, shJustDragged = false;
+    function shResetJustDragged() {
+      setTimeout(function () { shJustDragged = false; }, 80);
+    }
+    function shOnMove(e) {
+      if (!shDragMode || !sheetEl || !shBd) return;
+      var pt = e.touches ? e.touches[0] : e;
+      var dx = pt.clientX - shStartX;
+      var dy = pt.clientY - shStartY;
+      if (!shDragging) {
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) { shDragMode = ''; return; }
+        if (shDragMode === 'open') {
+          if (dy >= -10 || Math.abs(dy) <= Math.abs(dx)) return;
+        } else {
+          if (dy <= 10 || Math.abs(dy) <= Math.abs(dx)) return;
+        }
+        shDragging = true;
+        shJustDragged = true;
+        sheetEl.classList.add('dragging');
+        shBd.classList.add('dragging');
+        shBd.style.pointerEvents = 'auto';
+      }
+      if (e.cancelable) e.preventDefault();
+      var H = sheetEl.offsetHeight || 420;
+      var pct = shDragMode === 'open'
+        ? Math.max(0, Math.min(1, -dy / H))
+        : Math.max(0, Math.min(1, 1 - dy / H));
+      sheetEl.style.transform = 'translateY(' + ((1 - pct) * 100).toFixed(1) + '%)';
+      shBd.style.opacity = pct.toFixed(2);
+    }
+    function shOnEnd(e) {
+      if (!shDragMode) return;
+      var wasDragging = shDragging;
+      var m = shDragMode;
+      var pt = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : e;
+      var dy = pt.clientY - shStartY;
+      shDragMode = '';
+      shDragging = false;
+      if (sheetEl) sheetEl.classList.remove('dragging');
+      if (shBd) { shBd.classList.remove('dragging'); shBd.style.pointerEvents = ''; }
+      if (wasDragging) {
+        if (m === 'open') { if (-dy > 52) openSheet(); else closeSheet(); }
+        else { if (dy > 64) closeSheet(); else openSheet(); }
+        shResetJustDragged();
+      }
+    }
+    if (dockEl) {
+      function startDockDrag(e) {
+        if (sheetOpen) return;
+        var tgt = e.target;
+        if (tgt && tgt.closest && tgt.closest('label,input,button') && !tgt.closest('#ps-sess-card')) return;
+        var pt = e.touches ? e.touches[0] : e;
+        shStartX = pt.clientX; shStartY = pt.clientY;
+        shDragMode = 'open'; shDragging = false;
+      }
+      dockEl.addEventListener('touchstart', startDockDrag, { passive: true });
+      dockEl.addEventListener('mousedown', startDockDrag);
+    }
+    if (sessCard) {
+      sessCard.onclick = function () { if (!shJustDragged) openSheet(); };
+    }
+    if (shHd) {
+      function startHdDrag(e) {
+        if (!sheetOpen) return;
+        if (e.target && e.target.closest && e.target.closest('button')) return;
+        var pt = e.touches ? e.touches[0] : e;
+        shStartX = pt.clientX; shStartY = pt.clientY;
+        shDragMode = 'close'; shDragging = false;
+      }
+      shHd.addEventListener('touchstart', startHdDrag, { passive: true });
+      shHd.addEventListener('mousedown', startHdDrag);
+    }
+    if (shList) {
+      function startListDrag(e) {
+        if (!sheetOpen || shList.scrollTop > 0) return;
+        var pt = e.touches ? e.touches[0] : e;
+        shStartX = pt.clientX; shStartY = pt.clientY;
+        shDragMode = 'close'; shDragging = false;
+      }
+      shList.addEventListener('touchstart', startListDrag, { passive: true });
+      shList.addEventListener('mousedown', startListDrag);
+    }
+    window.addEventListener('touchmove', shOnMove, { passive: false });
+    window.addEventListener('mousemove', shOnMove);
+    window.addEventListener('touchend', shOnEnd);
+    window.addEventListener('mouseup', shOnEnd);
 
     function paintBanner(entry) {
       if (!banner) return;
@@ -1806,6 +1989,10 @@
       if (timer) { clearTimeout(timer); timer = null; }
       if (ocrTimer) { clearTimeout(ocrTimer); ocrTimer = null; }
       clearTimeout(cornerTimer);
+      window.removeEventListener('touchmove', shOnMove);
+      window.removeEventListener('mousemove', shOnMove);
+      window.removeEventListener('touchend', shOnEnd);
+      window.removeEventListener('mouseup', shOnEnd);
       if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_) {} }
       window.__sxCamStop = null;
       if (S.mod === 'parcel') draw({ silent: true });
@@ -2073,6 +2260,7 @@
       }
       function ocrTick() {
         if (!active) return;
+        if (sheetOpen) { scheduleOcr(); return; }
         if (ocrBusy || !ocrWorker || v.readyState < 2 || !v.videoWidth || !v.videoHeight) {
           scheduleOcr();
           return;
@@ -2112,6 +2300,7 @@
       function schedule() { if (active) timer = setTimeout(tick, 55); }
       function tick() {
         if (!active) return;
+        if (sheetOpen) { schedule(); return; }
         if (tickBusy || v.readyState < 2 || !v.videoWidth || !v.videoHeight) { schedule(); return; }
         tickBusy = true;
         frameIdx++;
@@ -2333,7 +2522,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.29</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.30</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -4761,7 +4950,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.29');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.30');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -4775,15 +4964,15 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.29');
+      subHtml = esc('Pesquisa de Pacotes • v6.30');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.29');
+      subHtml = esc('Single Inbound & Resolve • v6.30');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.29');
+        : esc('Separação & Bipagem • v6.30');
     }
 
     var h = '';
@@ -4885,7 +5074,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.29</span>'
+      + '<span>SPX Mobile v6.30</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
