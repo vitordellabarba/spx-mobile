@@ -716,6 +716,9 @@
     lhGo: '',
     lhQ: '',
     lhRemoteLt: '',
+    lhFltOpen: false,
+    lhStart: '',
+    lhEnd: '',
     lhSync: '',
     _lhLocCache: {}
   };
@@ -2680,19 +2683,29 @@
     var pg = S.lhPage || 1;
     var cnt = S.lhCount || 24;
     var nowSec = Math.floor(Date.now() / 1000);
+    var hasCustomDate = !!(S.lhStart || S.lhEnd);
+    var customRange = '';
+    if (hasCustomDate) {
+      var stStr = S.lhStart || S.lhEnd;
+      var enStr = S.lhEnd || S.lhStart;
+      var stTs = Math.floor(new Date(stStr + 'T00:00:00').getTime() / 1000);
+      var enTs = Math.floor(new Date(enStr + 'T23:59:59').getTime() / 1000);
+      if (enTs < stTs) { var tmp = stTs; stTs = enTs; enTs = tmp; }
+      customRange = stTs + ',' + enTs;
+    }
     var url = '';
     if (S.lhTab === 'pending') {
       if (S.lhSub === 'inbound') {
-        url = '/api/admin/transportation/trip/list_v2?station_type=' + LH_STATION_TYPES + '&trip_station_status=50,200,80,60&sta=' + (nowSec - 86400) + ',' + (nowSec + 86400) + '&pageno=' + pg + '&count=' + cnt + '&query_type=1&tab_type=2';
-      } else if (S.lhSub === 'all') {
-        url = '/api/admin/transportation/trip/list_v2?station_type=' + LH_STATION_TYPES + '&pageno=' + pg + '&count=' + cnt + '&query_type=1&tab_type=1&display_range=' + lhStartOfDayTs(7) + ',' + lhEndOfDayTs();
+        url = '/api/admin/transportation/trip/list_v2?station_type=' + LH_STATION_TYPES + '&trip_station_status=50,200,80,60&sta=' + (customRange || ((nowSec - 86400) + ',' + (nowSec + 86400))) + '&pageno=' + pg + '&count=' + cnt + '&query_type=1&tab_type=2';
+      } else if (S.lhSub === 'outbound') {
+        url = '/api/admin/transportation/trip/list_v2?station_type=' + LH_STATION_TYPES + '&trip_station_status=50,5,10,30&std=' + (customRange || ((nowSec - 86400) + ',' + (nowSec + 86400))) + '&pageno=' + pg + '&count=' + cnt + '&query_type=1&tab_type=3';
       } else {
-        url = '/api/admin/transportation/trip/list_v2?station_type=' + LH_STATION_TYPES + '&trip_station_status=50,5,10,30&std=' + (nowSec - 86400) + ',' + (nowSec + 86400) + '&pageno=' + pg + '&count=' + cnt + '&query_type=1&tab_type=3';
+        url = '/api/admin/transportation/trip/list_v2?station_type=' + LH_STATION_TYPES + '&pageno=' + pg + '&count=' + cnt + '&query_type=1&tab_type=1&display_range=' + (customRange || (lhStartOfDayTs(7) + ',' + lhEndOfDayTs()));
       }
     } else if (S.lhTab === 'handedover') {
-      url = '/api/admin/transportation/trip/list?mtime=' + lhStartOfDayTs(3) + ',' + lhEndOfDayTs() + '&pageno=' + pg + '&count=' + cnt + '&query_type=2';
+      url = '/api/admin/transportation/trip/list?mtime=' + (customRange || (lhStartOfDayTs(3) + ',' + lhEndOfDayTs())) + '&pageno=' + pg + '&count=' + cnt + '&query_type=2';
     } else {
-      url = '/api/admin/transportation/trip/history/list?mtime=' + lhStartOfDayTs(30) + ',' + lhEndOfDayTs() + '&pageno=' + pg + '&count=' + cnt;
+      url = '/api/admin/transportation/trip/history/list?mtime=' + (customRange || (lhStartOfDayTs(30) + ',' + lhEndOfDayTs())) + '&pageno=' + pg + '&count=' + cnt;
     }
     if (S.lhRemoteLt) url += '&trip_number=' + encodeURIComponent(S.lhRemoteLt);
 
@@ -2729,18 +2742,32 @@
     if (S.lhTab === 'pending') {
       h += '<div class="xps">'
         + '<div class="xp ' + (S.lhSub === 'inbound' ? 'on' : '') + '" data-lhsub="inbound">Inbound</div>'
-        + '<div class="xp ' + (S.lhSub === 'all' ? 'on' : '') + '" data-lhsub="all">Todos</div>'
         + '<div class="xp ' + (S.lhSub === 'outbound' ? 'on' : '') + '" data-lhsub="outbound">Outbound</div>'
+        + '<div class="xp ' + (S.lhSub === 'all' ? 'on' : '') + '" data-lhsub="all">Todos</div>'
         + '</div>';
     }
 
+    var hasDateFlt = !!(S.lhStart || S.lhEnd);
     h += '<div class="xin-row" style="position:relative;">'
       + '<div style="position:relative;flex:1;min-width:0;">'
       + '<input class="xin" id="sxlhq" placeholder="Filtrar LT, placa, driver, origem..." value="' + esc(S.lhQ) + '" style="margin:0;padding-right:34px;">'
       + '<button type="button" id="sxlhclear" aria-label="Limpar" style="position:absolute;right:4px;top:50' + P + ';transform:translateY(-50' + P + ');width:28px;height:28px;border:0;background:transparent;color:#9CA3AF;cursor:pointer;display:' + (S.lhQ ? 'flex' : 'none') + ';align-items:center;justify-content:center;padding:0;">' + svgCls + '</button>'
       + '</div>'
+      + '<button type="button" class="xb' + (hasDateFlt ? ' xbl' : '') + '" id="sxlhfltb">Filtros' + (hasDateFlt ? ' &bull;' : '') + '</button>'
       + '<button type="button" class="xb xbo" id="sxlhgo">Buscar</button>'
       + '</div>';
+
+    if (S.lhFltOpen) {
+      h += '<div class="xflt">'
+        + '<div class="xflt-g">'
+        + '<div><label class="xfl-lbl" for="sxlhst">Data inicial</label><input type="date" class="xin" id="sxlhst" value="' + esc(S.lhStart) + '" style="margin:0;"></div>'
+        + '<div><label class="xfl-lbl" for="sxlhen">Data final</label><input type="date" class="xin" id="sxlhen" value="' + esc(S.lhEnd) + '" style="margin:0;"></div>'
+        + '</div>'
+        + '<div style="display:flex;gap:8px;justify-content:flex-end;">'
+        + '<button type="button" class="xb" id="sxlhreset" style="min-height:34px;padding:4px 12px;font-size:12px;">Limpar</button>'
+        + '<button type="button" class="xb xbo" id="sxlhapply" style="min-height:34px;padding:4px 14px;font-size:12px;">Aplicar</button>'
+        + '</div></div>';
+    }
 
     if (S.lhErr) h += '<div class="xc" style="background:#FEF2F2;border-color:#FECACA;color:#B91C1C;font-size:12.5px;font-weight:500;">Erro: ' + esc(S.lhErr) + '</div>';
     if (S.lhLd) return h + '<div class="xc" style="text-align:center;color:#6B7280;padding:24px 12px;">Carregando LineHaul...</div>';
@@ -3042,7 +3069,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.33</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.34</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5472,7 +5499,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.33');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.34');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5486,18 +5513,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.33');
+      subHtml = esc('Pesquisa de Pacotes • v6.34');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.33');
+      subHtml = esc('Single Inbound & Resolve • v6.34');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.33');
+        : esc('Separação & Bipagem • v6.34');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.33');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.34');
     }
 
     var h = '';
@@ -5602,7 +5629,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.33</span>'
+      + '<span>SPX Mobile v6.34</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
@@ -6171,6 +6198,24 @@
       lhqEl.oninput = function (e) { if (prevLhIn) prevLhIn(e); lhqCl.style.display = e.target.value ? 'flex' : 'none'; };
     }
     on('sxlhgo', runLhSearch);
+    on('sxlhfltb', function () { S.lhFltOpen = !S.lhFltOpen; draw({ silent: true }); });
+    bindIn('sxlhst', 'lhStart', null, false);
+    bindIn('sxlhen', 'lhEnd', null, false);
+    on('sxlhapply', function () {
+      var stEl = root.querySelector('#sxlhst'), enEl = root.querySelector('#sxlhen');
+      if (stEl) S.lhStart = stEl.value;
+      if (enEl) S.lhEnd = enEl.value;
+      S.lhFltOpen = false;
+      S.lhPage = 1;
+      loadLinehaul(false);
+    });
+    on('sxlhreset', function () {
+      S.lhStart = '';
+      S.lhEnd = '';
+      S.lhFltOpen = false;
+      S.lhPage = 1;
+      loadLinehaul(false);
+    });
     on('sxlhclear', function () {
       S.lhQ = '';
       var el = root.querySelector('#sxlhq'), cl = root.querySelector('#sxlhclear');
