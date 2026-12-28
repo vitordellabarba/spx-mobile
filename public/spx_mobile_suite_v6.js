@@ -595,6 +595,13 @@
     + '.xlh-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px;font-size:12px;color:#374151;}'
     + '.xlh-tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 8px;margin-top:8px;padding-top:8px;border-top:1px solid #EAECEF;font-variant-numeric:tabular-nums;}'
     + '.xlh-ti{min-width:0;}.xlh-tl{font-size:10.5px;color:#858C97;font-weight:500;line-height:1.2;text-transform:uppercase;letter-spacing:.2px;}.xlh-tv{font-size:12px;color:#111827;font-weight:600;margin-top:2px;line-height:1.25;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.xlh-tv.mut{color:#9CA3AF;font-weight:400;}'
+    + '.xlh-legs{margin-top:8px;padding-top:8px;border-top:1px solid #EAECEF;}'
+    + '.xlh-leg+.xlh-leg{margin-top:8px;padding-top:8px;border-top:1px dashed #E5E7EB;}'
+    + '.xlh-leghd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:5px;}'
+    + '.xlh-legk{font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:#6B7280;flex-shrink:0;}'
+    + '.xlh-legst{font-size:11px;font-weight:500;color:#525866;text-align:right;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+    + '.xlh-legst.cur{color:#111827;font-weight:600;}'
+    + '.xlh-tgrid-leg{margin-top:0;padding-top:0;border-top:0;}'
     + '.xlh-foot{margin-top:8px;padding-top:7px;border-top:1px solid #EAECEF;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#6B7280;}.xlh-foot b{color:#374151;font-weight:500;}'
     + '.xlh-mwrap{position:fixed;inset:0;z-index:2147483646;background:rgba(17,24,39,.52);display:flex;align-items:center;justify-content:center;padding:10px;}'
     + '.xlh-mbox{width:100'+P+';max-width:520px;max-height:88vh;background:#F5F6F8;border:1px solid #DCDFE6;border-radius:8px;display:flex;flex-direction:column;overflow:hidden;animation:sxModalIn 200ms cubic-bezier(.16,1,.3,1) both;}'
@@ -2642,6 +2649,8 @@
     }
     var curStop = curIdx >= 0 ? (stations[curIdx] || {}) : {};
     var prevStop = curIdx > 0 ? (stations[curIdx - 1] || null) : null;
+    var nextStop = (curIdx >= 0 && curIdx < stations.length - 1) ? (stations[curIdx + 1] || null) : null;
+    var isOutboundLeg = (curIdx === 0 && !!nextStop) || (S.lhSub === 'outbound' && !!nextStop);
 
     var tripSt = Number(trip.trip_status || 0);
     var curSt = Number(curStop.trip_station_status || 0);
@@ -2652,17 +2661,22 @@
     else if (curIdx > 0) badge = ['Pending', 'wn'];
     else badge = lhStopSt(tripSt);
 
-    var sta = curStop.sta || 0;
-    var eta = curStop.eta || 0;
-    var ata = curStop.ata || 0;
-    var useCurDep = !!(curStop.std || curStop.etd || curStop.atd);
-    var depStop = useCurDep ? curStop : (prevStop || curStop);
-    var std = depStop.std || 0;
-    var etd = depStop.etd || 0;
-    var atd = depStop.atd || 0;
-    var oti = curStop.on_time_indicator || (prevStop && prevStop.on_time_indicator) || '';
-    var otiVal = curStop.on_time_indicator_value || (prevStop && prevStop.on_time_indicator_value) || 0;
-    var otiTone = curStop.on_time_indicator ? lhOtiTone(curStop.on_time_indicator, curStop.on_time_indicator_value) : '';
+    var depStop = isOutboundLeg ? curStop : (prevStop || curStop);
+    var arrStop = isOutboundLeg ? nextStop : curStop;
+    var depName = (depStop && (depStop.station_name || depStop.station_code)) || (depStop && depStop.station ? ('Station ' + depStop.station) : '');
+    var arrName = (arrStop && (arrStop.station_name || arrStop.station_code)) || (arrStop && arrStop.station ? ('Station ' + arrStop.station) : '');
+    var depIsHub = !!(depStop && Number(depStop.station) === hubId);
+    var arrIsHub = !!(arrStop && Number(arrStop.station) === hubId);
+
+    var std = (depStop && depStop.std) || 0;
+    var etd = (depStop && depStop.etd) || 0;
+    var atd = (depStop && depStop.atd) || 0;
+    var sta = (arrStop && arrStop.sta) || 0;
+    var eta = (arrStop && arrStop.eta) || 0;
+    var ata = (arrStop && arrStop.ata) || 0;
+    var oti = (arrStop && arrStop.on_time_indicator) || '';
+    var otiVal = (arrStop && arrStop.on_time_indicator_value) || 0;
+    var otiTone = oti ? lhOtiTone(oti, otiVal) : '';
 
     var rawOrdIn = lhNumOrNeg(trip.order_inbound_quantity);
     var rawOrdLd = lhNumOrNeg(trip.order_loaded_quantity);
@@ -2685,9 +2699,11 @@
     }
 
     return {
-      stations: stations, curIdx: curIdx, curStop: curStop, prevStop: prevStop,
+      stations: stations, curIdx: curIdx, curStop: curStop, prevStop: prevStop, nextStop: nextStop,
+      depStop: depStop, arrStop: arrStop, depName: depName, arrName: arrName,
+      depIsHub: depIsHub, arrIsHub: arrIsHub, isOutboundLeg: isOutboundLeg,
       badge: badge, sta: sta, eta: eta, ata: ata, std: std, etd: etd, atd: atd,
-      useCurDep: useCurDep, oti: oti, otiVal: otiVal, otiTone: otiTone,
+      useCurDep: depStop === curStop, oti: oti, otiVal: otiVal, otiTone: otiTone,
       ordIn: ordIn, toIn: toIn, qtyPrimary: qtyPrimary, qtySub: qtySub
     };
   }
@@ -2861,6 +2877,36 @@
         }
       }
 
+      var sameLegStop = info.depStop && info.arrStop && info.depStop === info.arrStop;
+      var showDepLeg = !sameLegStop || !!(info.std || info.etd || info.atd) || !(info.sta || info.eta || info.ata);
+      var showArrLeg = !sameLegStop || !!(info.sta || info.eta || info.ata);
+      var legsHtml = '<div class="xlh-legs">';
+      if (showDepLeg) {
+        legsHtml += '<div class="xlh-leg">'
+          + '<div class="xlh-leghd">'
+          + '<span class="xlh-legk">Origem &middot; Saída</span>'
+          + (info.depName ? ('<span class="xlh-legst' + (info.depIsHub ? ' cur' : '') + '">' + esc(info.depName) + '</span>') : '')
+          + '</div>'
+          + '<div class="xlh-tgrid xlh-tgrid-leg">'
+          + renderLhTimeCell('STD', info.std, '')
+          + renderLhTimeCell('ETD', info.etd, '')
+          + renderLhTimeCell('ATD', info.atd, '')
+          + '</div></div>';
+      }
+      if (showArrLeg) {
+        legsHtml += '<div class="xlh-leg">'
+          + '<div class="xlh-leghd">'
+          + '<span class="xlh-legk">Destino &middot; Chegada</span>'
+          + (info.arrName ? ('<span class="xlh-legst' + (info.arrIsHub ? ' cur' : '') + '">' + esc(info.arrName) + '</span>') : '')
+          + '</div>'
+          + '<div class="xlh-tgrid xlh-tgrid-leg">'
+          + renderLhTimeCell('STA', info.sta, '')
+          + renderLhTimeCell('ETA', info.eta, info.otiTone)
+          + renderLhTimeCell('ATA', info.ata, '')
+          + '</div></div>';
+      }
+      legsHtml += '</div>';
+
       h += '<div class="xc tp" data-lhid="' + esc(tripKey) + '">'
         + '<div class="xrw">'
         + '<div style="display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;">'
@@ -2878,14 +2924,7 @@
         + '<span><span class="cmut">' + (info.curIdx === 0 ? 'Outbound' : 'Inbound') + ':</span> <b class="' + (hasQty ? 'cok' : 'cmut') + '">' + esc(info.qtyPrimary) + '</b>'
         + (info.qtySub ? (' <span class="cmut">(' + esc(info.qtySub) + ')</span>') : '')
         + '</span></div>'
-        + '<div class="xlh-tgrid">'
-        + renderLhTimeCell('STA', info.sta, '')
-        + renderLhTimeCell('ETA', info.eta, info.otiTone)
-        + renderLhTimeCell('ATA', info.ata, '')
-        + renderLhTimeCell('STD', info.std, '')
-        + renderLhTimeCell('ETD', info.etd, '')
-        + renderLhTimeCell('ATD', info.atd, '')
-        + '</div>'
+        + legsHtml
         + opRowHtml
         + '<div class="xlh-foot">'
         + '<span>Driver: <b>' + esc(t.driver_name || '-') + '</b></span>'
@@ -2912,12 +2951,14 @@
       + '</div>'
       + '<div class="xlh-mbd">'
       + '<div class="xc" style="margin-bottom:0;">'
-      + lhKvRow('STA', 'Chegada agendada<div class="cmut" style="font-size:11px;font-weight:400;">Scheduled Time of Arrival</div>')
+      + '<div class="xlh-legk" style="margin-bottom:2px;">Origem &middot; Saída</div>'
       + lhKvRow('STD', 'Saída agendada<div class="cmut" style="font-size:11px;font-weight:400;">Scheduled Time of Departure</div>')
-      + lhKvRow('ETA', 'Chegada estimada<div class="cmut" style="font-size:11px;font-weight:400;">Estimated Time of Arrival</div>')
       + lhKvRow('ETD', 'Saída estimada<div class="cmut" style="font-size:11px;font-weight:400;">Estimated Time of Departure</div>')
-      + lhKvRow('ATA', 'Chegada real<div class="cmut" style="font-size:11px;font-weight:400;">Actual Time of Arrival</div>')
       + lhKvRow('ATD', 'Saída real<div class="cmut" style="font-size:11px;font-weight:400;">Actual Time of Departure</div>')
+      + '<div class="xlh-legk" style="margin-top:10px;padding-top:8px;border-top:1px dashed #E5E7EB;margin-bottom:2px;">Destino &middot; Chegada</div>'
+      + lhKvRow('STA', 'Chegada agendada<div class="cmut" style="font-size:11px;font-weight:400;">Scheduled Time of Arrival</div>')
+      + lhKvRow('ETA', 'Chegada estimada<div class="cmut" style="font-size:11px;font-weight:400;">Estimated Time of Arrival</div>')
+      + lhKvRow('ATA', 'Chegada real<div class="cmut" style="font-size:11px;font-weight:400;">Actual Time of Arrival</div>')
       + '</div></div></div>';
     root.appendChild(m);
     var closeFn = function () { if (m.parentNode) m.parentNode.removeChild(m); };
@@ -3312,7 +3353,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.56</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.57</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5923,7 +5964,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.56');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.57');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5937,18 +5978,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.56');
+      subHtml = esc('Pesquisa de Pacotes • v6.57');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.56');
+      subHtml = esc('Single Inbound & Resolve • v6.57');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.56');
+        : esc('Separação & Bipagem • v6.57');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.56');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.57');
     }
 
     var h = '';
@@ -6050,7 +6091,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.56</span>'
+      + '<span>SPX Mobile v6.57</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
