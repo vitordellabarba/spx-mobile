@@ -3312,7 +3312,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.50</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.51</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -3966,7 +3966,7 @@
     flat.forEach(function (n) {
       if (isNonMovementEvent(n)) return;
       var stCodeN = n.status != null ? n.status : n.tracking_status;
-      var nm = String(n.tracking_name || trName(stCodeN) || '').toLowerCase();
+      var nm = (String(n.tracking_name || '') + ' ' + String(trName(stCodeN) || '')).toLowerCase();
       var msg = String(n.message || '');
       var msgLow = msg.toLowerCase();
       var ts = Number(n.timestamp || 0);
@@ -3978,7 +3978,7 @@
       var isAsgEd = !isAsgIng && (nm.indexOf('assigned') >= 0 || msgLow.indexOf('added into assignment task') >= 0);
       var isMiss = nm.indexOf('missing') >= 0 || nm.indexOf('lost') >= 0 || msgLow.indexOf('missing') >= 0;
       var isOutOrDone = nm.indexOf('delivering') >= 0 || nm.indexOf('delivered') >= 0 || nm.indexOf('onhold') >= 0 || nm.indexOf('on hold') >= 0 || nm.indexOf('return') >= 0;
-      var isRecv = nm.indexOf('lmhub_received') >= 0;
+      var isRecv = nm.indexOf('lmhub_received') >= 0 || nm.indexOf('lm hub received') >= 0 || msgLow.indexOf('arrived at delivery hub') >= 0;
 
       if (isAsgIng || isAsgEd) {
         var effAt = atId || (lastAt ? lastAt.atId : '');
@@ -5844,7 +5844,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.50');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.51');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5858,18 +5858,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.50');
+      subHtml = esc('Pesquisa de Pacotes • v6.51');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.50');
+      subHtml = esc('Single Inbound & Resolve • v6.51');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.50');
+        : esc('Separação & Bipagem • v6.51');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.50');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.51');
     }
 
     var h = '';
@@ -5971,7 +5971,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.50</span>'
+      + '<span>SPX Mobile v6.51</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
