@@ -3312,7 +3312,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.53</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.54</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -3936,22 +3936,16 @@
     (function walk(arr) {
       (arr || []).forEach(function (n) {
         if (!n) return;
-        flat.push(n);
+        flat.push({ n: n, idx: flat.length });
         walk(n.children);
         walk(n.event_children);
       });
     })(rawList);
 
     flat.sort(function (a, b) {
-      var ta = Number(a.timestamp || 0), tb = Number(b.timestamp || 0);
+      var ta = Number(a.n.timestamp || 0), tb = Number(b.n.timestamp || 0);
       if (ta !== tb) return ta - tb;
-      var sa = Number(a.status != null ? a.status : a.tracking_status);
-      var sb = Number(b.status != null ? b.status : b.tracking_status);
-      var aMsg = String(a.message || '').toLowerCase();
-      var bMsg = String(b.message || '').toLowerCase();
-      var aAsg = (sa === 1 || aMsg.indexOf('assignment task') >= 0 || String(a.tracking_name || '').toLowerCase().indexOf('assign') >= 0) ? 0 : 1;
-      var bAsg = (sb === 1 || bMsg.indexOf('assignment task') >= 0 || String(b.tracking_name || '').toLowerCase().indexOf('assign') >= 0) ? 0 : 1;
-      return aAsg - bAsg;
+      return a.idx - b.idx;
     });
 
     function extractOpId(raw) {
@@ -3971,9 +3965,11 @@
     var atSet = {};
     var daySet = {};
 
-    flat.forEach(function (n) {
+    flat.forEach(function (entry) {
+      var n = entry.n;
       if (isNonMovementEvent(n)) return;
       var stCodeN = n.status != null ? n.status : n.tracking_status;
+      var sc = (stCodeN != null && stCodeN !== '' && !isNaN(Number(stCodeN))) ? Number(stCodeN) : -1;
       var nm = (String(n.tracking_name || '') + ' ' + String(trName(stCodeN) || '')).toLowerCase();
       var msg = String(n.message || '');
       var msgLow = msg.toLowerCase();
@@ -3982,24 +3978,77 @@
       var atId = atM ? atM[1].toUpperCase() : '';
       var opRaw = String(n.operator || n.operator_name || '').trim();
 
-      var isMiss = nm.indexOf('missing') >= 0 || nm.indexOf('lost') >= 0 || msgLow.indexOf('marked as missing') >= 0 || msgLow.indexOf('missing') >= 0;
-      var isOutOrDone = nm.indexOf('delivering') >= 0 || nm.indexOf('delivered') >= 0 || nm.indexOf('onhold') >= 0 || nm.indexOf('on hold') >= 0 || nm.indexOf('return') >= 0;
-      var isAsgIng = Number(stCodeN) === 1
-        || nm.indexOf('assigning') >= 0
-        || msgLow.indexOf('adding into assignment task') >= 0
-        || msgLow.indexOf('adicionado à assignment task') >= 0;
-      var isAsgEd = !isAsgIng && (
-        nm.indexOf('assigned') >= 0
-        || msgLow.indexOf('added into assignment task') >= 0
-        || msgLow.indexOf('assigned to assignment task') >= 0
-      );
-      var isAtFallback = !isAsgIng && !isAsgEd && !isMiss && !isOutOrDone && !!atId && msgLow.indexOf('removed') < 0;
-      var isRecv = nm.indexOf('lmhub_received') >= 0
+      var isNonLmAsg = sc === 79 || sc === 658 || sc === 659 || sc === 660
+        || sc === 738 || sc === 739 || sc === 740 || sc === 789 || sc === 790
+        || sc === 795 || sc === 943
+        || nm.indexOf('pickup') >= 0 || nm.indexOf('3pl_') >= 0
+        || nm.indexOf('soc_') >= 0 || nm.indexOf('fmhub_') >= 0
+        || nm.indexOf('sp_hd_') >= 0
+        || /\[[^\]]*\bPT[0-9A-Z]{5,}/i.test(msg);
+      var isMiss = sc === 581 || sc === 11
+        || nm.indexOf('missing') >= 0 || nm.indexOf('lost') >= 0
+        || msgLow.indexOf('marked as missing') >= 0 || msgLow.indexOf('missing') >= 0;
+      var isOutOrDone = sc === 2 || sc === 4 || sc === 5 || sc === 8 || sc === 10
+        || sc === 15 || sc === 36
+        || sc === 80 || sc === 81 || sc === 91
+        || sc === 119 || sc === 120 || sc === 124 || sc === 125 || sc === 126
+        || sc === 140 || sc === 145 || sc === 146 || sc === 147 || sc === 148 || sc === 149 || sc === 150
+        || sc === 233 || sc === 234 || sc === 674 || sc === 675 || sc === 676
+        || sc === 880 || sc === 881 || sc === 882
+        || nm.indexOf('delivering') >= 0 || nm.indexOf('delivered') >= 0
+        || nm.indexOf('onhold') >= 0 || nm.indexOf('on hold') >= 0
+        || nm.indexOf('return') >= 0
+        || msgLow.indexOf('taken by courier') >= 0 || msgLow.indexOf('parcel delivered') >= 0;
+      var isRecv = !isOutOrDone && (
+        sc === 1 || sc === 400
+        || nm.indexOf('lmhub_received') >= 0
         || nm.indexOf('lm hub received') >= 0
+        || nm.indexOf('hub_received') >= 0
         || nm.indexOf('recebido no lm hub') >= 0
-        || msgLow.indexOf('arrived at delivery hub') >= 0;
+        || msgLow.indexOf('arrived at delivery hub') >= 0
+      );
+      var isAsgIng = !isRecv && !isOutOrDone && !isMiss && !isNonLmAsg && (
+        sc === 49 || sc === 417 || sc === 6002
+        || nm.indexOf('lmhub_assigning') >= 0
+        || nm.indexOf('hub_assigning') >= 0
+        || (!!atId && (nm.indexOf('assigning') >= 0 || msgLow.indexOf('adding into assignment task') >= 0 || msgLow.indexOf('adicionado à assignment task') >= 0))
+      );
+      var isAsgEd = !isRecv && !isOutOrDone && !isMiss && !isNonLmAsg && !isAsgIng && (
+        sc === 50 || sc === 418 || sc === 138 || sc === 6003
+        || nm.indexOf('lmhub_assigned') >= 0
+        || nm.indexOf('hub_assigned') >= 0
+        || (!!atId && (nm.indexOf('assigned') >= 0 || msgLow.indexOf('added into assignment task') >= 0 || msgLow.indexOf('assigned to assignment task') >= 0))
+      );
+      var isAtFallback = !isRecv && !isAsgIng && !isAsgEd && !isMiss && !isOutOrDone && !isNonLmAsg && !!atId && msgLow.indexOf('removed') < 0;
 
-      if (isAsgIng || isAsgEd || isAtFallback) {
+      if (isMiss) {
+        if (lastAt) lastAt.hasMissing = true;
+      } else if (isOutOrDone) {
+        if (lastAt && ts >= lastAt.ts) lastAt = null;
+      } else if (isRecv) {
+        if (isHumanBenchOp(opRaw)) {
+          if (lastAt && !lastAt.hasMissing && (ts > lastAt.ts || (ts === lastAt.ts && !!lastAt.op))) {
+            var dateKey = ts ? fdy(ts) : '0';
+            var atKey = lastAt.atId || 'SEM_AT';
+            var dedupeKey = atKey + '|' + Math.floor(ts / 60);
+            if (!seenKeys[dedupeKey]) {
+              seenKeys[dedupeKey] = true;
+              if (lastAt.atId) atSet[lastAt.atId] = true;
+              if (dateKey !== '0') daySet[dateKey] = true;
+              var sameOp = !!(lastAt.op && extractOpId(lastAt.op) === extractOpId(opRaw));
+              items.push({
+                at: lastAt.atId || '-',
+                ts: ts,
+                dateStr: ts ? fdd(ts) : '-',
+                timeStr: ts ? fts(ts) : '-',
+                op: cleanMovOp(opRaw),
+                sameOp: sameOp
+              });
+            }
+          }
+          lastAt = null;
+        }
+      } else if (isAsgIng || isAsgEd || isAtFallback) {
         var effAt = atId || (lastAt ? lastAt.atId : '');
         var sameAt = !!(lastAt && effAt && lastAt.atId === effAt);
         lastAt = {
@@ -4008,31 +4057,6 @@
           op: isHumanBenchOp(opRaw) ? opRaw : (sameAt ? lastAt.op : ''),
           hasMissing: sameAt ? lastAt.hasMissing : false
         };
-      } else if (isMiss) {
-        if (lastAt) lastAt.hasMissing = true;
-      } else if (isOutOrDone) {
-        if (lastAt && ts > lastAt.ts) lastAt = null;
-      } else if (isRecv) {
-        if (lastAt && !lastAt.hasMissing && isHumanBenchOp(opRaw)) {
-          var dateKey = ts ? fdy(ts) : '0';
-          var atKey = lastAt.atId || 'SEM_AT';
-          var dedupeKey = atKey + '|' + Math.floor(ts / 60);
-          if (!seenKeys[dedupeKey]) {
-            seenKeys[dedupeKey] = true;
-            if (lastAt.atId) atSet[lastAt.atId] = true;
-            if (dateKey !== '0') daySet[dateKey] = true;
-            var sameOp = !!(lastAt.op && extractOpId(lastAt.op) === extractOpId(opRaw));
-            items.push({
-              at: lastAt.atId || '-',
-              ts: ts,
-              dateStr: ts ? fdd(ts) : '-',
-              timeStr: ts ? fts(ts) : '-',
-              op: cleanMovOp(opRaw),
-              sameOp: sameOp
-            });
-          }
-          lastAt = null;
-        }
       }
     });
 
@@ -5895,7 +5919,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.53');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.54');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5909,18 +5933,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.53');
+      subHtml = esc('Pesquisa de Pacotes • v6.54');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.53');
+      subHtml = esc('Single Inbound & Resolve • v6.54');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.53');
+        : esc('Separação & Bipagem • v6.54');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.53');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.54');
     }
 
     var h = '';
@@ -6022,7 +6046,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.53</span>'
+      + '<span>SPX Mobile v6.54</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
