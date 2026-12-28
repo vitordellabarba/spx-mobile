@@ -3312,7 +3312,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.54</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.55</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -4402,7 +4402,7 @@
     // Card Principal (Swiss / SPX Enterprise)
     h += '<div class="xc">'
       + '<div class="xrw" style="padding-bottom:8px;border-bottom:1px solid #EAECEF;margin-bottom:4px;">'
-      + '<span class="xbr-id" data-cp="' + esc(S.brId) + '" style="font-size:15px;" title="Copiar BR">' + esc(S.brId) + ' <span style="color:#858C97;">' + svgCopy + '</span></span>'
+      + '<span class="xbr-id" data-cp="' + esc(S.brId) + '" style="font-size:15px;" title="Segure para copiar BR">' + esc(S.brId) + '</span>'
       + '<div style="display:flex;gap:4px;align-items:center;">'
       + (isFlutuante ? '<span class="xg ger">Missing</span>' : '')
       + '<span class="xg g' + tn + '">' + esc(stTxt) + '</span></div></div>'
@@ -4576,26 +4576,24 @@
       var brMeta = [];
       if (benchRem.distinctAts > 0) brMeta.push(benchRem.distinctAts + ' AT(s)');
       if (benchRem.distinctDays > 0) brMeta.push(benchRem.distinctDays + ' dia(s)');
-      h += '<div style="margin-top:8px;padding-top:7px;border-top:1px solid #EAECEF;">'
-        + '<div class="xrw" style="margin-bottom:4px;"><span style="font-size:11.5px;font-weight:600;color:#111827;">Remoções na Bancada (' + benchRem.total + ')</span>'
-        + (brMeta.length ? '<span class="xg gwn" style="font-size:10px;padding:1px 6px;">' + esc(brMeta.join(' • ')) + '</span>' : '')
+      h += '<div style="margin-top:8px;padding-top:8px;border-top:1px solid #EAECEF;">'
+        + '<div class="xrw" style="margin-bottom:4px;">'
+        + '<span style="font-size:12px;font-weight:600;color:#111827;">Remoções na Bancada (' + benchRem.total + ')</span>'
+        + (brMeta.length ? '<span style="font-size:11px;color:#6B7280;font-variant-numeric:tabular-nums;">' + esc(brMeta.join(' • ')) + '</span>' : '')
         + '</div>';
       benchRem.items.forEach(function (it, idx) {
         var dtShort = it.dateStr && it.dateStr !== '-' ? String(it.dateStr).slice(0, 5) : '';
         var tmShort = it.timeStr && it.timeStr !== '-' ? String(it.timeStr).slice(0, 5) : '';
         var atHtml = (it.at && it.at !== '-')
-          ? ('<span class="xcopy-val" data-cp="' + esc(it.at) + '" data-cplbl="AT copiada" title="Copiar AT" style="color:#111827;font-weight:600;font-family:monospace;">' + esc(it.at) + ' ' + svgCopy + '</span>')
-          : '<b>AT não informada</b>';
-        h += '<div style="padding:6px 8px;border-left:3px solid #D97706;background:#FAFBFC;border-radius:0 4px 4px 0;' + (idx > 0 ? 'margin-top:5px;' : '') + '">'
-          + '<div class="xrw" style="gap:6px;align-items:center;">'
-          + '<span style="display:inline-flex;align-items:center;gap:5px;min-width:0;color:#111827;font-size:12px;font-weight:600;">'
-          + '<span class="xdot twn" style="width:6px;height:6px;"></span>'
-          + 'Dia ' + esc(dtShort || it.dateStr || '-') + (tmShort ? (' às ' + esc(tmShort)) : '')
-          + '</span>'
-          + (it.sameOp ? '<span style="font-size:10px;color:#B45309;font-weight:600;">Reabertura + remoção</span>' : '')
+          ? ('<span class="xcopy-val" data-cp="' + esc(it.at) + '" data-cplbl="AT copiada" title="Copiar AT" style="color:#111827;font-weight:600;font-family:monospace;font-size:11.5px;">' + esc(it.at) + '</span>')
+          : '<span style="color:#858C97;font-size:11.5px;">AT não informada</span>';
+        h += '<div style="padding:5px 0;' + (idx > 0 ? 'border-top:1px solid #F1F3F5;' : '') + '">'
+          + '<div class="xrw" style="gap:8px;align-items:center;">'
+          + '<span style="font-size:12px;font-weight:600;color:#111827;font-variant-numeric:tabular-nums;">Dia ' + esc(dtShort || it.dateStr || '-') + (tmShort ? (' às ' + esc(tmShort)) : '') + '</span>'
+          + atHtml
           + '</div>'
-          + '<div style="font-size:11.5px;color:#374151;line-height:1.35;margin-top:2px;word-break:break-word;">'
-          + atHtml + ' removido por <b style="color:#111827;">' + esc(it.op || 'Operador') + '</b>'
+          + '<div style="font-size:11.5px;color:#525866;line-height:1.35;margin-top:2px;word-break:break-word;">'
+          + 'Removido por <span style="color:#111827;font-weight:500;">' + esc(it.op || 'Operador') + '</span>'
           + '</div>'
           + '</div>';
       });
@@ -5919,7 +5917,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.54');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.55');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5933,18 +5931,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.54');
+      subHtml = esc('Pesquisa de Pacotes • v6.55');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.54');
+      subHtml = esc('Single Inbound & Resolve • v6.55');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.54');
+        : esc('Separação & Bipagem • v6.55');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.54');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.55');
     }
 
     var h = '';
@@ -6046,7 +6044,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.54</span>'
+      + '<span>SPX Mobile v6.55</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
