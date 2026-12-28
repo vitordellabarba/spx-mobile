@@ -3312,7 +3312,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.48</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.49</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -4307,10 +4307,8 @@
       if (mv.staging) movLines.push({ k: 'Staging', v: esc(mv.staging) });
       if (isAssignMov) {
         if (mv.op) movLines.push({ k: 'Operador', v: esc(mv.op) });
-        if (mv.driver || mv.driverId) {
-          var drvTxt = (mv.driver || '-') + (mv.driverId ? ' [' + mv.driverId + ']' : '');
-          movLines.push({ k: 'Driver', v: esc(drvTxt) });
-        }
+        if (mv.driver) movLines.push({ k: 'Motorista', v: esc(mv.driver) });
+        if (mv.driverId) movLines.push({ k: 'ID Motorista', v: '<span class="xcopy-val" data-cp="' + esc(mv.driverId) + '" data-cplbl="ID copiado" title="Copiar ID">' + esc(mv.driverId) + ' ' + svgCopy + '</span>' });
       } else {
         if (mv.driver || mv.driverId || mv.phone) {
           if (mv.driver) movLines.push({ k: 'Motorista', v: esc(mv.driver) });
@@ -5751,7 +5749,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.48');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.49');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5765,18 +5763,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.48');
+      subHtml = esc('Pesquisa de Pacotes • v6.49');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.48');
+      subHtml = esc('Single Inbound & Resolve • v6.49');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.48');
+        : esc('Separação & Bipagem • v6.49');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.48');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.49');
     }
 
     var h = '';
@@ -5878,7 +5876,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.48</span>'
+      + '<span>SPX Mobile v6.49</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
