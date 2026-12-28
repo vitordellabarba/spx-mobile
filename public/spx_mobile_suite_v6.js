@@ -403,7 +403,7 @@
     { reason_id: '116', reason_desc: 'Avaria Externa – SOC/LH/XPT/Driver', local_lang: 'Avaria Externa – SOC/LH/XPT/Driver', follow_up_id: 11, follow_up_action: 'Escalate to HQ', follow_up_function: 'Submit Ticket', mandatory_fields: [1, 2] }
   ];
 
-  var css = '#spx-suite-v6{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;background:#F5F6F8;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-font-smoothing:antialiased;}'
+  var css = '#spx-suite-v6{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;background:#F5F6F8;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden;overscroll-behavior:none;overscroll-behavior-x:none;-webkit-font-smoothing:antialiased;}'
     + '#spx-suite-v6 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}'
     + '@keyframes sxFadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}'
     + '@keyframes sxPushIn{from{opacity:0;transform:translateX(18px);}to{opacity:1;transform:translateX(0);}}'
@@ -529,7 +529,7 @@
     + '.xfl-lbl{font-size:11px;font-weight:500;color:#6B7280;margin-bottom:4px;display:block;}'
     + '.xsel{width:100'+P+';padding:8px 10px;min-height:38px;border-radius:6px;border:1px solid #DCDFE6;background:#FFFFFF;color:#111827;font-size:16px;outline:none;transition:border-color .16s ease;}'
     + '.xts{position:fixed;bottom:24px;left:24px;right:24px;max-width:420px;margin:0 auto;text-align:center;background:#1C2434;color:#FFFFFF;padding:10px 16px;border-radius:6px;font-size:12px;font-weight:500;z-index:2147483647;display:none;}.xts.show{display:block;animation:sxToastIn .18s cubic-bezier(.22,1,.36,1);}'
-    + '.xdrw-edge{position:fixed;top:0;left:0;bottom:0;width:18px;z-index:2147483640;touch-action:pan-y;}'
+    + '.xdrw-edge{position:fixed;top:0;left:0;bottom:0;width:24px;z-index:2147483640;touch-action:pan-y;pointer-events:none;}'
     + '.xdrw-bd{position:fixed;inset:0;background:rgba(17,24,39,.48);z-index:2147483644;opacity:0;pointer-events:none;transition:opacity 220ms cubic-bezier(.16,1,.3,1);}'
     + '.xdrw-bd.open{opacity:1;pointer-events:auto;}.xdrw-bd.dragging{transition:none;}'
     + '.xdrw{position:fixed;top:0;left:0;bottom:0;width:264px;max-width:82vw;background:#1D222B;color:#D1D5DB;z-index:2147483645;transform:translateX(-100'+P+');transition:transform 240ms cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column;border-right:1px solid #2A313D;touch-action:pan-y;user-select:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}'
@@ -3312,7 +3312,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.45</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.46</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5742,7 +5742,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.45');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.46');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5756,18 +5756,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.45');
+      subHtml = esc('Pesquisa de Pacotes • v6.46');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.45');
+      subHtml = esc('Single Inbound & Resolve • v6.46');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.45');
+        : esc('Separação & Bipagem • v6.46');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.45');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.46');
     }
 
     var h = '';
@@ -5869,7 +5869,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.45</span>'
+      + '<span>SPX Mobile v6.46</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
@@ -5910,27 +5910,46 @@
   (function bindDrawerSwipe() {
     var startX = 0, startY = 0, dragging = false, mode = '';
     var W = 264;
+    function shouldIgnoreTarget(el) {
+      if (!el || !el.closest) return false;
+      if (el.closest('input, textarea, select, .xcam-v2, .xlh-mwrap, .xps, #spx-print-modal, #sxeah-leave-modal, #sxeah-img-modal')) return true;
+      return false;
+    }
     function onStart(e, m) {
       var pt = e.touches ? e.touches[0] : e;
+      if (!pt) return;
+      if (m === 'open') {
+        if (drwOpen) return;
+        if (shouldIgnoreTarget(e.target)) return;
+        if (pt.clientX > Math.max(180, window.innerWidth * 0.72)) return;
+        // Se tocar bem na borda esquerda (zona nativa de Voltar do iOS Safari), bloqueia o swipe-back para priorizar o menu lateral
+        if (e.type === 'touchstart' && pt.clientX < 28 && e.cancelable && (!e.target.closest || !e.target.closest('button, a'))) {
+          e.preventDefault();
+        }
+        renderDrawer();
+      }
       startX = pt.clientX;
       startY = pt.clientY;
       mode = m;
       dragging = false;
-      if (m === 'open') renderDrawer();
     }
     function onMove(e) {
       if (!mode) return;
       var pt = e.touches ? e.touches[0] : e;
+      if (!pt) return;
       var dx = pt.clientX - startX;
       var dy = pt.clientY - startY;
       if (!dragging) {
         if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) { mode = ''; return; }
-        if (Math.abs(dx) < 6) return;
+        if (mode === 'open' && dx < -6) { mode = ''; return; }
+        if (mode === 'close' && dx > 6) { mode = ''; return; }
+        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
         dragging = true;
         drwEl.classList.add('dragging');
         drwBd.classList.add('dragging');
         drwBd.style.pointerEvents = 'auto';
       }
+      if (e.cancelable) e.preventDefault();
       var pct = mode === 'open'
         ? Math.max(0, Math.min(1, dx / W))
         : Math.max(0, Math.min(1, 1 + dx / W));
@@ -5941,22 +5960,22 @@
       if (!mode) return;
       var wasDragging = dragging;
       var pt = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : e;
-      var dx = pt.clientX - startX;
+      var dx = pt ? (pt.clientX - startX) : 0;
       drwEl.classList.remove('dragging');
       drwBd.classList.remove('dragging');
       drwBd.style.pointerEvents = '';
       if (wasDragging) {
-        if (mode === 'open') { if (dx > 64) openDrawer(); else closeDrawer(); }
-        else { if (dx < -64) closeDrawer(); else openDrawer(); }
+        if (mode === 'open') { if (dx > 56) openDrawer(); else closeDrawer(); }
+        else { if (dx < -56) closeDrawer(); else openDrawer(); }
       }
       mode = '';
       dragging = false;
     }
-    drwEdge.addEventListener('touchstart', function (e) { if (!drwOpen) onStart(e, 'open'); }, { passive: true });
-    drwEdge.addEventListener('mousedown', function (e) { if (!drwOpen) onStart(e, 'open'); });
+    root.addEventListener('touchstart', function (e) { if (!drwOpen) onStart(e, 'open'); }, { passive: false });
+    root.addEventListener('mousedown', function (e) { if (!drwOpen && e.clientX < 36) onStart(e, 'open'); });
     drwEl.addEventListener('touchstart', function (e) { if (drwOpen) onStart(e, 'close'); }, { passive: true });
     drwEl.addEventListener('mousedown', function (e) { if (drwOpen) onStart(e, 'close'); });
-    window.addEventListener('touchmove', onMove, { passive: true });
+    window.addEventListener('touchmove', onMove, { passive: false });
     window.addEventListener('mousemove', onMove);
     window.addEventListener('touchend', onEnd);
     window.addEventListener('mouseup', onEnd);
