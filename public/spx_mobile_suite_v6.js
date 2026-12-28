@@ -676,7 +676,7 @@
     brIn: '', brId: '', brTab: 'flow',
     brInfo: null, brTrack: null, brTrade: null, brEha: null, brMeas: null, brSla: null, brSp: null, brRec: null, brEpooh: null,
     brSens: {}, brSkuNames: {}, brCluster: '', brAtInfo: null, _stationClusterCache: {},
-    brRecent: [], brHistOpen: false, brExp: {}, brAllExp: false, brRev: true, brPathOpen: false,
+    brRecent: [], brHistOpen: false, brExp: {}, brAllExp: false, brRev: true, brPathOpen: false, brBenchOpen: false,
     homeBr: '',
     // EAH
     eahBusy: false,
@@ -3312,7 +3312,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.55</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.56</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -4570,33 +4570,39 @@
       h += '</div>';
     }
 
-    // Remocoes na bancada (ATs e datas)
+    // Remocoes na bancada (menu expansivel no padrao do Trajeto)
     var benchRem = detectBenchRemovals(rawList);
     if (benchRem.total > 0) {
       var brMeta = [];
       if (benchRem.distinctAts > 0) brMeta.push(benchRem.distinctAts + ' AT(s)');
       if (benchRem.distinctDays > 0) brMeta.push(benchRem.distinctDays + ' dia(s)');
-      h += '<div style="margin-top:8px;padding-top:8px;border-top:1px solid #EAECEF;">'
-        + '<div class="xrw" style="margin-bottom:4px;">'
-        + '<span style="font-size:12px;font-weight:600;color:#111827;">Remoções na Bancada (' + benchRem.total + ')</span>'
+      h += '<div style="margin-top:8px;padding-top:4px;border-top:1px solid #EAECEF;">'
+        + '<div class="xkv-row">'
+        + '<span class="xkv-k">Remoções na Bancada</span>'
+        + '<span class="xkv-v" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">'
         + (brMeta.length ? '<span style="font-size:11px;color:#6B7280;font-variant-numeric:tabular-nums;">' + esc(brMeta.join(' • ')) + '</span>' : '')
-        + '</div>';
-      benchRem.items.forEach(function (it, idx) {
-        var dtShort = it.dateStr && it.dateStr !== '-' ? String(it.dateStr).slice(0, 5) : '';
-        var tmShort = it.timeStr && it.timeStr !== '-' ? String(it.timeStr).slice(0, 5) : '';
-        var atHtml = (it.at && it.at !== '-')
-          ? ('<span class="xcopy-val" data-cp="' + esc(it.at) + '" data-cplbl="AT copiada" title="Copiar AT" style="color:#111827;font-weight:600;font-family:monospace;font-size:11.5px;">' + esc(it.at) + '</span>')
-          : '<span style="color:#858C97;font-size:11.5px;">AT não informada</span>';
-        h += '<div style="padding:5px 0;' + (idx > 0 ? 'border-top:1px solid #F1F3F5;' : '') + '">'
-          + '<div class="xrw" style="gap:8px;align-items:center;">'
-          + '<span style="font-size:12px;font-weight:600;color:#111827;font-variant-numeric:tabular-nums;">Dia ' + esc(dtShort || it.dateStr || '-') + (tmShort ? (' às ' + esc(tmShort)) : '') + '</span>'
-          + atHtml
-          + '</div>'
-          + '<div style="font-size:11.5px;color:#525866;line-height:1.35;margin-top:2px;word-break:break-word;">'
-          + 'Removido por <span style="color:#111827;font-weight:500;">' + esc(it.op || 'Operador') + '</span>'
-          + '</div>'
-          + '</div>';
-      });
+        + '<button type="button" class="xcp" id="sxbench-tog">' + (S.brBenchOpen ? 'Ocultar &#9652;' : 'Ver (' + benchRem.total + ') &#9662;') + '</button>'
+        + '</span></div>';
+      if (S.brBenchOpen) {
+        h += '<div class="xpath-panel" style="padding:8px 10px;">';
+        benchRem.items.forEach(function (it, idx) {
+          var dtShort = it.dateStr && it.dateStr !== '-' ? String(it.dateStr).slice(0, 5) : '';
+          var tmShort = it.timeStr && it.timeStr !== '-' ? String(it.timeStr).slice(0, 5) : '';
+          var atHtml = (it.at && it.at !== '-')
+            ? ('<span class="xcopy-val" data-cp="' + esc(it.at) + '" data-cplbl="AT copiada" title="Copiar AT" style="color:#111827;font-weight:600;font-family:monospace;font-size:11.5px;">' + esc(it.at) + '</span>')
+            : '<span style="color:#858C97;font-size:11.5px;">AT não informada</span>';
+          h += '<div style="padding:' + (idx > 0 ? '6px' : '2px') + ' 0 ' + (idx < benchRem.items.length - 1 ? '6px' : '2px') + ' 0;' + (idx > 0 ? 'border-top:1px solid #E5E7EB;' : '') + '">'
+            + '<div class="xrw" style="gap:8px;align-items:center;">'
+            + '<span style="font-size:12px;font-weight:600;color:#111827;font-variant-numeric:tabular-nums;">Dia ' + esc(dtShort || it.dateStr || '-') + (tmShort ? (' às ' + esc(tmShort)) : '') + '</span>'
+            + atHtml
+            + '</div>'
+            + '<div style="font-size:11.5px;color:#525866;line-height:1.35;margin-top:2px;word-break:break-word;">'
+            + 'Removido por <span style="color:#111827;font-weight:500;">' + esc(it.op || 'Operador') + '</span>'
+            + '</div>'
+            + '</div>';
+        });
+        h += '</div>';
+      }
       h += '</div>';
     }
 
@@ -5917,7 +5923,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.55');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.56');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5931,18 +5937,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.55');
+      subHtml = esc('Pesquisa de Pacotes • v6.56');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.55');
+      subHtml = esc('Single Inbound & Resolve • v6.56');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.55');
+        : esc('Separação & Bipagem • v6.56');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.55');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.56');
     }
 
     var h = '';
@@ -6044,7 +6050,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.55</span>'
+      + '<span>SPX Mobile v6.56</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
@@ -6437,6 +6443,7 @@
     on('sxbexp', function () { S.brAllExp = !S.brAllExp; draw(); });
     on('sxbrev', function () { S.brRev = !S.brRev; draw(); });
     on('sxpath-tog', function () { S.brPathOpen = !S.brPathOpen; draw(); });
+    on('sxbench-tog', function () { S.brBenchOpen = !S.brBenchOpen; draw(); });
 
     // EAH
     on('sxeahgo', function () {
@@ -7430,7 +7437,7 @@
     var isSame = (S.mod === 'order' && S.brId === clean && !!S.brInfo);
     S.mod = 'order'; S.brId = clean; S.brIn = ''; S.er = '';
     if (!isSame) {
-      S.brTab = 'flow'; S.brExp = {}; S.brAllExp = false; S.brRev = true; S.brPathOpen = false;
+      S.brTab = 'flow'; S.brExp = {}; S.brAllExp = false; S.brRev = true; S.brPathOpen = false; S.brBenchOpen = false;
       S.brSens = {}; S.brSkuNames = {}; S.brCluster = ''; S.brAtInfo = null; S.ld = true;
       if (S.brRecent.indexOf(clean) < 0) { S.brRecent.unshift(clean); if (S.brRecent.length > 8) S.brRecent.pop(); }
       draw({ nav: true });
