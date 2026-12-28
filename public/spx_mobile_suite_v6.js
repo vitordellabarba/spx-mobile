@@ -430,7 +430,7 @@
     + '.xbo{background:#E03E23;border-color:#E03E23;color:#FFFFFF;font-weight:600;}.xbo:active{background:#C83018;border-color:#C83018;}'
     + '.xbl{background:#FFF5F2;border-color:#E03E23;color:#D63319;}'
     + '.xtop-bg{position:fixed;top:0;left:0;right:0;height:calc(120px + env(safe-area-inset-top));background:#E03E23;z-index:0;pointer-events:none;display:none;}'
-    + '.xbd{height:100'+P+';position:relative;z-index:1;overflow-y:auto;overscroll-behavior:contain;overscroll-behavior-y:contain;padding:calc(60px + env(safe-area-inset-top)) 10px calc(96px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;max-width:680px;margin:0 auto;}'
+    + '.xbd{height:100'+P+';position:relative;z-index:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;overscroll-behavior-x:none;overscroll-behavior-y:contain;touch-action:pan-y;padding:calc(60px + env(safe-area-inset-top)) 10px calc(96px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;max-width:680px;margin:0 auto;}'
     + '.xbd.xbd-home{padding:0 0 calc(96px + env(safe-area-inset-bottom)) 0;background:transparent;max-width:680px;margin:0 auto;}'
     + '.xanim-in{animation:sxFadeUp .2s cubic-bezier(.22,1,.36,1);}'
     + '.xhome-hero{background:#E03E23;color:#FFFFFF;padding:calc(14px + env(safe-area-inset-top)) 16px 30px;}'
@@ -451,7 +451,7 @@
     + '.xspin svg{animation:sxSpin .7s linear infinite;}'
     + '.xsec{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#111827;letter-spacing:-0.01em;}'
     + '.xsec:before{content:"";width:3px;height:12px;background:#E03E23;flex-shrink:0;border-radius:2px;}'
-    + '.xc,.xhero,.xhc,.xflt{background:#FFFFFF;border:1px solid #EAECEF;border-radius:6px;padding:12px;margin-bottom:8px;}'
+    + '.xc,.xhero,.xhc,.xflt{background:#FFFFFF;border:1px solid #EAECEF;border-radius:6px;padding:12px;margin-bottom:8px;overflow-x:hidden;}'
     + '.xflt,.xch{animation:sxDrop .18s cubic-bezier(.22,1,.36,1);}'
     + '.xhc,.xc.tp,.xrow.tp{cursor:pointer;transition:transform .14s ease,background-color .16s ease,border-color .16s ease;}'
     + '.xhc:active,.xc.tp:active{background:#F8F9FA;}.xrow.tp:active{background:#F8F9FA;transform:scale(.994);}'
@@ -521,7 +521,8 @@
     + '.xtl-rl{width:14px;flex-shrink:0;position:relative;display:flex;justify-content:center;}'
     + '.xtl-ln{position:absolute;top:8px;bottom:-6px;width:1px;background:#EAECEF;}.xtl-row:last-child .xtl-ln{display:none;}'
     + '.xtl-dt{width:7px;height:7px;border-radius:50'+P+';background:#CBD5E1;margin-top:5px;position:relative;z-index:1;}.xtl-dt.cur{background:#E03E23;width:9px;height:9px;margin-top:4px;}'
-    + '.xtl-bd{flex:1;min-width:0;padding-bottom:14px;border-bottom:1px solid #EAECEF;margin-bottom:8px;}.xtl-row:last-child .xtl-bd{border-bottom:0;margin-bottom:0;padding-bottom:4px;}'
+    + '.xtl-bd{flex:1;min-width:0;padding-bottom:14px;border-bottom:1px solid #EAECEF;margin-bottom:8px;overflow-wrap:anywhere;}.xtl-row:last-child .xtl-bd{border-bottom:0;margin-bottom:0;padding-bottom:4px;}'
+    + '.xtl-bd .xrw{flex-wrap:wrap;row-gap:4px;}.xtl-bd .xrw>span:first-child{min-width:0;}'
     + '.xch{margin-top:8px;padding-left:10px;border-left:1px solid #EAECEF;}.xchi{padding:5px 0;border-bottom:1px solid #F3F4F6;font-size:12px;}.xchi:last-child{border-bottom:0;padding-bottom:0;}'
     + '.xcam{position:fixed;inset:0;z-index:2147483647;background:#111111;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;color:#FFFFFF;}'
     + '.xcam video{width:100'+P+';max-width:420px;border-radius:6px;border:1px solid #E03E23;background:#000;}'
@@ -3353,7 +3354,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.57</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.58</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5964,7 +5965,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.57');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.58');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5978,18 +5979,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.57');
+      subHtml = esc('Pesquisa de Pacotes • v6.58');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.57');
+      subHtml = esc('Single Inbound & Resolve • v6.58');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.57');
+        : esc('Separação & Bipagem • v6.58');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.57');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.58');
     }
 
     var h = '';
@@ -6091,7 +6092,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.57</span>'
+      + '<span>SPX Mobile v6.58</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
