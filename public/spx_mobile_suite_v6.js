@@ -3312,7 +3312,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.47</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.48</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -4290,6 +4290,15 @@
           if (!mv.driverId && S.brAtInfo.driverId) mv.driverId = S.brAtInfo.driverId;
         }
       }
+      var isDelivMov = !!(String(mv.statusCode || '').toLowerCase().indexOf('deliver') >= 0 || String(stTxt || '').toLowerCase().indexOf('deliver') >= 0);
+      if (isDelivMov && !mv.driver && !mv.driverId && mv.op && mv.op !== 'Sistema SPX' && mv.op !== 'Roteirização Automática') {
+        var opDrvM = String(mv.op).match(/^\s*\[?(\d{4,})\]?\s*(.+?)\s*$/);
+        if (opDrvM) {
+          mv.driverId = opDrvM[1];
+          mv.driver = opDrvM[2];
+          mv.op = '';
+        }
+      }
       var movLines = [];
       if (mv.at) movLines.push({ k: 'AT', v: '<span class="xcopy-val" data-cp="' + esc(mv.at) + '" title="Copiar AT">' + esc(mv.at) + ' ' + svgCopy + '</span>' });
       if (mv.to) movLines.push({ k: 'TO', v: '<span class="xcopy-val" data-cp="' + esc(mv.to) + '" title="Copiar TO">' + esc(mv.to) + ' ' + svgCopy + '</span>' });
@@ -4305,8 +4314,8 @@
       } else {
         if (mv.driver || mv.driverId || mv.phone) {
           if (mv.driver) movLines.push({ k: 'Motorista', v: esc(mv.driver) });
-          if (mv.driverId) movLines.push({ k: 'ID Motorista', v: '<span class="xcopy-val" data-cp="' + esc(mv.driverId) + '" title="Copiar ID">' + esc(mv.driverId) + ' ' + svgCopy + '</span>' });
-          if (mv.phone) movLines.push({ k: 'Telefone', v: '<span class="xcopy-val" data-cp="' + esc(mv.phone) + '" title="Copiar telefone">' + esc(mv.phone) + ' ' + svgCopy + '</span>' });
+          if (mv.driverId) movLines.push({ k: 'ID Motorista', v: '<span class="xcopy-val" data-cp="' + esc(mv.driverId) + '" data-cplbl="ID copiado" title="Copiar ID">' + esc(mv.driverId) + ' ' + svgCopy + '</span>' });
+          if (mv.phone) movLines.push({ k: 'Telefone', v: '<span class="xcopy-val" data-cp="' + esc(mv.phone) + '" data-cplbl="Telefone copiado" title="Copiar telefone">' + esc(mv.phone) + ' ' + svgCopy + '</span>' });
         }
         if (mv.op) movLines.push({ k: 'Operador', v: esc(mv.op) });
       }
@@ -5742,7 +5751,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.47');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.48');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5756,18 +5765,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.47');
+      subHtml = esc('Pesquisa de Pacotes • v6.48');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.47');
+      subHtml = esc('Single Inbound & Resolve • v6.48');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.47');
+        : esc('Separação & Bipagem • v6.48');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.47');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.48');
     }
 
     var h = '';
@@ -5869,7 +5878,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.47</span>'
+      + '<span>SPX Mobile v6.48</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
