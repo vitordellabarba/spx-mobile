@@ -3312,7 +3312,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.46</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.47</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -3408,9 +3408,9 @@
           + '<div><span class="xfl-lbl">AT/TO ID</span><input class="xin" id="sxvtat" placeholder="Ex: AT2026..." value="' + esc(S.vtAt) + '" style="padding:7px 9px;"></div>'
           + '<div><span class="xfl-lbl">SPX Tracking (BR)</span><input class="xin" id="sxvtbr" placeholder="Ex: BR266..." value="' + esc(S.vtBr) + '" style="padding:7px 9px;"></div>'
           + '</div>'
-          + '<div class="xflt-g">'
-          + '<div><span class="xfl-lbl">Data Início</span><input type="date" class="xin" id="sxvtst" value="' + esc(S.vtStart) + '" style="padding:7px 9px;"></div>'
-          + '<div><span class="xfl-lbl">Data Fim</span><input type="date" class="xin" id="sxvten" value="' + esc(S.vtEnd) + '" style="padding:7px 9px;"></div>'
+          + '<div class="xflt-g" style="grid-template-columns:1fr;gap:8px;">'
+          + '<div style="min-width:0;"><span class="xfl-lbl">Data Início</span><input type="date" class="xin" id="sxvtst" value="' + esc(S.vtStart) + '" style="margin:0;width:100' + P + ';max-width:100' + P + ';min-width:0;display:block;-webkit-appearance:none;appearance:none;font-size:14px;padding:8px 10px;"></div>'
+          + '<div style="min-width:0;"><span class="xfl-lbl">Data Fim</span><input type="date" class="xin" id="sxvten" value="' + esc(S.vtEnd) + '" style="margin:0;width:100' + P + ';max-width:100' + P + ';min-width:0;display:block;-webkit-appearance:none;appearance:none;font-size:14px;padding:8px 10px;"></div>'
           + '</div>'
           + '<div style="display:flex;gap:8px;">'
           + '<button class="xb xbo" id="sxvtapply" style="flex:1;">Aplicar Filtros</button>'
@@ -3546,9 +3546,9 @@
           + revalOpsList.map(function (op) { return '<option value="' + esc(op) + '" ' + (S.rRevalOp === op ? 'selected' : '') + '>' + esc(op) + '</option>'; }).join('')
           + '</select></div>'
           + '</div>'
-          + '<div class="xflt-g">'
-          + '<div><span class="xfl-lbl">Revalidated Count</span><select class="xsel" id="sxrrevcnt"><option value="">Todos</option><option value="0" ' + (S.rRevalCnt === '0' ? 'selected' : '') + '>0</option><option value="1+" ' + (S.rRevalCnt === '1+' ? 'selected' : '') + '>1+</option></select></div>'
-          + '<div><span class="xfl-lbl">Data Validação (Início)</span><input type="date" class="xin" id="sxrst" value="' + esc(S.rStart) + '" style="padding:7px 9px;"></div>'
+          + '<div class="xflt-g" style="grid-template-columns:1fr;gap:8px;">'
+          + '<div style="min-width:0;"><span class="xfl-lbl">Revalidated Count</span><select class="xsel" id="sxrrevcnt"><option value="">Todos</option><option value="0" ' + (S.rRevalCnt === '0' ? 'selected' : '') + '>0</option><option value="1+" ' + (S.rRevalCnt === '1+' ? 'selected' : '') + '>1+</option></select></div>'
+          + '<div style="min-width:0;"><span class="xfl-lbl">Data Validação (Início)</span><input type="date" class="xin" id="sxrst" value="' + esc(S.rStart) + '" style="margin:0;width:100' + P + ';max-width:100' + P + ';min-width:0;display:block;-webkit-appearance:none;appearance:none;font-size:14px;padding:8px 10px;"></div>'
           + '</div>'
           + '<div style="display:flex;gap:8px;margin-top:4px;">'
           + '<button class="xb xbo" id="sxrapply" style="flex:1;">Aplicar Filtros</button>'
@@ -5742,7 +5742,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.46');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.47');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5756,18 +5756,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.46');
+      subHtml = esc('Pesquisa de Pacotes • v6.47');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.46');
+      subHtml = esc('Single Inbound & Resolve • v6.47');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.46');
+        : esc('Separação & Bipagem • v6.47');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.46');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.47');
     }
 
     var h = '';
@@ -5869,7 +5869,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.46</span>'
+      + '<span>SPX Mobile v6.47</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
