@@ -2560,11 +2560,13 @@
     // Detail + Scanner View
     var tk = S.psTask || {};
     var dt = S.psDetail || tk;
+    var isTaskOpen = Number(dt.status != null ? dt.status : tk.status) === 4;
     var si = parcelTaskSt(dt.status != null ? dt.status : tk.status);
     var pm = parcelProgMetrics(dt);
     var tCirc = 2 * Math.PI * 66;
-    var initPct = Math.max(0, Math.min(100, S.psLastTaskId === (tk.task_id || '') ? (S.psLastPct || 0) : 0));
+    var initPct = isTaskOpen ? Math.max(0, Math.min(100, S.psLastTaskId === (tk.task_id || '') ? (S.psLastPct || 0) : 0)) : pm.rate;
     var initOff = (tCirc * (1 - initPct / 100)).toFixed(2);
+    var arcColor = isTaskOpen ? '#3B71F6' : '#AEB6C2';
     h += '<div class="xc">'
       + '<div class="xrw" style="margin-bottom:4px;">'
       + '<span style="font-size:14px;font-weight:700;color:#111827;font-family:monospace;">' + esc(tk.task_id || '-') + '</span>'
@@ -2573,7 +2575,7 @@
       + '<div class="xps-rwrap" style="width:156px;height:156px;">'
       + '<svg width="156" height="156" viewBox="0 0 156 156" aria-hidden="true">'
       + '<circle cx="78" cy="78" r="66" fill="none" stroke="#F1F3F6" stroke-width="12" />'
-      + '<circle id="sxps-task-arc" class="xps-arc" cx="78" cy="78" r="66" fill="none" stroke="#3B71F6" stroke-width="12" stroke-linecap="round" transform="rotate(-90 78 78)" stroke-dasharray="' + tCirc.toFixed(2) + '" stroke-dashoffset="' + initOff + '" data-circ="' + tCirc.toFixed(2) + '" data-target-pct="' + pm.rate.toFixed(4) + '" />'
+      + '<circle id="sxps-task-arc"' + (isTaskOpen ? ' class="xps-arc"' : ' data-static="1"') + ' cx="78" cy="78" r="66" fill="none" stroke="' + arcColor + '" stroke-width="12" stroke-linecap="round" transform="rotate(-90 78 78)" stroke-dasharray="' + tCirc.toFixed(2) + '" stroke-dashoffset="' + initOff + '" data-circ="' + tCirc.toFixed(2) + '" data-target-pct="' + pm.rate.toFixed(4) + '" />'
       + '</svg>'
       + '<div class="xps-dctr">'
       + '<div class="xps-dpct" id="sxps-task-pct">' + initPct.toFixed(2) + P + '</div>'
@@ -2600,7 +2602,6 @@
     h += '</div>';
 
     // Mode + Scan Controls (only when task is open)
-    var isTaskOpen = Number(dt.status != null ? dt.status : tk.status) === 4;
     if (isTaskOpen) {
       h += '<div class="xc" style="padding:10px 12px;">'
         + '<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">'
@@ -3496,7 +3497,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.59</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.60</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -6107,7 +6108,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.59');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.60');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -6121,18 +6122,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.59');
+      subHtml = esc('Pesquisa de Pacotes • v6.60');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.59');
+      subHtml = esc('Single Inbound & Resolve • v6.60');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.59');
+        : esc('Separação & Bipagem • v6.60');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.59');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.60');
     }
 
     var h = '';
@@ -6234,7 +6235,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.59</span>'
+      + '<span>SPX Mobile v6.60</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
@@ -6871,7 +6872,7 @@
         var tTarget = Math.max(0, Math.min(100, parseFloat(tArcEl.getAttribute('data-target-pct')) || 0));
         var tStart = Math.max(0, Math.min(100, S.psLastTaskId === ((S.psTask && S.psTask.task_id) || '') ? (S.psLastPct || 0) : 0));
         if (window.__sxPsTaskRaf) { cancelAnimationFrame(window.__sxPsTaskRaf); window.__sxPsTaskRaf = null; }
-        if (Math.abs(tTarget - tStart) < 0.001) {
+        if (tArcEl.getAttribute('data-static') === '1' || Math.abs(tTarget - tStart) < 0.001) {
           tArcEl.style.strokeDashoffset = (tCircN * (1 - tTarget / 100)).toFixed(2);
           if (tPctEl) tPctEl.textContent = tTarget.toFixed(2) + P;
           S.psLastPct = tTarget;
