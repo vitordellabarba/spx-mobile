@@ -3512,7 +3512,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.72</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.73</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -6346,7 +6346,6 @@
 
     function renderFallback(q, noteText) {
       var gUrl = googleUrl(tab, q);
-      var enc = encodeURIComponent(q);
       var isImg = tab === 'images';
       var html = '<div style="border:1px solid #EAECEF;background:#F8F9FA;border-radius:8px;padding:14px 12px;text-align:center;">'
         + '<div style="font-size:13.5px;font-weight:600;color:#111827;margin-bottom:5px;">' + (isImg ? 'Ver fotos no Google Imagens' : 'Ver lojas e preços no Google Shopping') + '</div>'
@@ -6356,12 +6355,6 @@
         + '<a href="' + esc(gUrl) + '" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;width:100' + P + ';min-height:42px;background:#E03E23;color:#FFFFFF;border-radius:6px;font-size:13.5px;font-weight:600;text-decoration:none;">'
         + (isImg ? 'Abrir no Google Imagens' : 'Abrir no Google Shopping')
         + '</a>';
-      if (!isImg) {
-        html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">'
-          + '<a href="https://shopee.com.br/search?keyword=' + esc(enc) + '" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;min-height:38px;border:1px solid #DCDFE6;background:#FFFFFF;color:#374151;border-radius:6px;font-size:12.5px;font-weight:600;text-decoration:none;">Shopee</a>'
-          + '<a href="https://lista.mercadolivre.com.br/' + esc(enc) + '" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;min-height:38px;border:1px solid #DCDFE6;background:#FFFFFF;color:#374151;border-radius:6px;font-size:12.5px;font-weight:600;text-decoration:none;">Mercado Livre</a>'
-          + '</div>';
-      }
       if (isNativeIosApp()) {
         html += '<div style="margin-top:10px;font-size:11.5px;color:#858C97;">No app iOS, deslize da borda esquerda para voltar ao SPX.</div>';
       }
@@ -6801,7 +6794,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.72');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.73');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -6815,18 +6808,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.72');
+      subHtml = esc('Pesquisa de Pacotes • v6.73');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.72');
+      subHtml = esc('Single Inbound & Resolve • v6.73');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.72');
+        : esc('Separação & Bipagem • v6.73');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.72');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.73');
     }
 
     var h = '';
@@ -6928,7 +6921,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.72</span>'
+      + '<span>SPX Mobile v6.73</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
