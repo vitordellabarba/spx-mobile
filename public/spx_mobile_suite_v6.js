@@ -719,8 +719,8 @@
     // Order Management
     brIn: '', brId: '', brTab: 'flow',
     brInfo: null, brTrack: null, brTrade: null, brEha: null, brMeas: null, brSla: null, brSp: null, brRec: null, brEpooh: null,
-    brSens: {}, brSkuNames: {}, brCluster: '', brAtInfo: null, _stationClusterCache: {},
-    brRecent: [], brHistOpen: false, brExp: {}, brAllExp: false, brRev: true, brPathOpen: false, brBenchOpen: false,
+    brSens: {}, brSkuNames: {}, brSkuErr: {}, _skuNameCache: {}, brCluster: '', brAtInfo: null, _stationClusterCache: {},
+    brRecent: [], brHistOpen: false, brExp: {}, brAllExp: false, brRev: true, brPathOpen: false, brBenchOpen: false, brOhOpen: false,
     homeBr: '',
     // EAH
     eahBusy: false,
@@ -3512,7 +3512,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.75</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.76</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -4758,7 +4758,7 @@
     }
     h += '</div>';
 
-    // Tentativas de entrega LM
+    // OnHolds LM (menu expansivel no mesmo padrao de Remocoes na Bancada)
     if (oh.items.length > 0) {
       var lmRecvTs = [];
       rawList.forEach(function (n) {
@@ -4769,38 +4769,47 @@
       });
       lmRecvTs.sort(function (a, b) { return a - b; });
 
-      h += '<div style="margin-top:8px;padding-top:7px;border-top:1px solid #EAECEF;">'
-        + '<div class="xrw" style="margin-bottom:4px;"><span style="font-size:11.5px;font-weight:600;color:#111827;">Tentativas de Entrega LM (' + oh.totalAttempts + ')</span>'
-        + '<span class="xg g' + oh.tone + '" style="font-size:10px;padding:1px 6px;">' + oh.distinctDays + ' dia(s)</span></div>';
-      oh.items.forEach(function (it, idx) {
-        var recvAfter = 0;
-        for (var ri = 0; ri < lmRecvTs.length; ri++) {
-          if (lmRecvTs[ri] > (Number(it.ts) || 0)) { recvAfter = lmRecvTs[ri]; break; }
-        }
-        var dInfo = splitDriverInfo(it.driver);
-        var dtShort = it.date ? String(it.date).slice(0, 5) : '';
-        var tmShort = it.time ? String(it.time).slice(0, 5) : '';
-        var recDtShort = recvAfter ? String(fdd(recvAfter)).slice(0, 5) : '';
-        var recTmShort = recvAfter ? String(fts(recvAfter)).slice(0, 5) : '';
-        var recTxt = recvAfter ? ((recDtShort === dtShort) ? recTmShort : (recDtShort + ' ' + recTmShort)) : '';
+      h += '<div style="margin-top:8px;padding-top:4px;border-top:1px solid #EAECEF;">'
+        + '<div class="xkv-row">'
+        + '<span class="xkv-k">OnHolds LM</span>'
+        + '<span class="xkv-v" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">'
+        + '<span style="font-size:11px;color:#6B7280;font-variant-numeric:tabular-nums;">' + oh.distinctDays + ' dia(s)</span>'
+        + '<button type="button" class="xcp" id="sxoh-tog">' + (S.brOhOpen ? 'Ocultar &#9652;' : 'Ver (' + oh.totalAttempts + ') &#9662;') + '</button>'
+        + '</span></div>';
+      if (S.brOhOpen) {
+        h += '<div class="xpath-panel" style="padding:8px 10px;">';
+        oh.items.forEach(function (it, idx) {
+          var recvAfter = 0;
+          for (var ri = 0; ri < lmRecvTs.length; ri++) {
+            if (lmRecvTs[ri] > (Number(it.ts) || 0)) { recvAfter = lmRecvTs[ri]; break; }
+          }
+          var dInfo = splitDriverInfo(it.driver);
+          var dtShort = it.date ? String(it.date).slice(0, 5) : '';
+          var tmShort = it.time ? String(it.time).slice(0, 5) : '';
+          var recDtShort = recvAfter ? String(fdd(recvAfter)).slice(0, 5) : '';
+          var recTmShort = recvAfter ? String(fts(recvAfter)).slice(0, 5) : '';
+          var recTxt = recvAfter ? ((recDtShort === dtShort) ? recTmShort : (recDtShort + ' ' + recTmShort)) : '';
+          var atHtml = (it.at && it.at !== '-')
+            ? ('<span class="xcopy-val" data-cp="' + esc(it.at) + '" data-cplbl="AT copiada" title="Copiar AT" style="color:#111827;font-weight:600;font-family:monospace;font-size:11.5px;">' + esc(it.at) + '</span>')
+            : '';
+          var metaParts = [];
+          if (dInfo.name && dInfo.name !== '-') metaParts.push('<span style="color:#111827;font-weight:500;">' + esc(dInfo.name) + '</span>');
+          if (dInfo.id) metaParts.push('<span class="xcopy-val" data-cp="' + esc(dInfo.id) + '" data-cplbl="ID copiado" title="Copiar ID" style="color:#525866;">ID ' + esc(dInfo.id) + '</span>');
+          if (recTxt) metaParts.push('<span style="color:#0F7B45;font-weight:500;">Rec. ' + esc(recTxt) + '</span>');
 
-        var metaParts = [];
-        if (dInfo.id) metaParts.push('<span class="xcopy-val" data-cp="' + esc(dInfo.id) + '" title="Copiar ID" style="color:#525866;">ID ' + esc(dInfo.id) + '</span>');
-        if (it.at && it.at !== '-') metaParts.push('<span class="xcopy-val" data-cp="' + esc(it.at) + '" title="Copiar AT" style="color:#525866;">' + esc(it.at) + '</span>');
-        if (recTxt) metaParts.push('<span style="color:#0F7B45;font-weight:500;">Rec. ' + esc(recTxt) + '</span>');
-
-        h += '<div style="padding:4px 0 4px 8px;border-left:3px solid #D92D20;background:#FAFBFC;border-radius:0 4px 4px 0;' + (idx > 0 ? 'margin-top:4px;' : '') + '">'
-          + '<div class="xrw" style="gap:6px;align-items:center;">'
-          + '<span style="display:inline-flex;align-items:center;gap:5px;min-width:0;color:#111827;font-size:12.5px;font-weight:600;line-height:1.2;">'
-          + '<span class="xdot ter" style="width:6px;height:6px;"></span>'
-          + esc(it.pt)
-          + '</span>'
-          + '<span style="font-size:10.5px;color:#858C97;font-variant-numeric:tabular-nums;flex-shrink:0;padding-right:4px;">' + esc(dtShort + (tmShort ? ' ' + tmShort : '')) + '</span>'
-          + '</div>'
-          + (dInfo.name && dInfo.name !== '-' ? '<div style="font-size:11px;font-weight:500;color:#374151;line-height:1.25;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px;">' + esc(dInfo.name) + '</div>' : '')
-          + (metaParts.length ? '<div style="font-size:10.5px;color:#6B7280;line-height:1.25;margin-top:1px;font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding-right:4px;">' + metaParts.join('<span style="color:#CBD5E1;">&bull;</span>') + '</div>' : '')
-          + '</div>';
-      });
+          h += '<div style="padding:' + (idx > 0 ? '6px' : '2px') + ' 0 ' + (idx < oh.items.length - 1 ? '6px' : '2px') + ' 0;' + (idx > 0 ? 'border-top:1px solid #E5E7EB;' : '') + '">'
+            + '<div class="xrw" style="gap:8px;align-items:baseline;">'
+            + '<span style="font-size:12px;font-weight:600;color:#111827;min-width:0;flex:1;word-break:break-word;">' + esc(it.pt) + '</span>'
+            + (atHtml || '')
+            + '</div>'
+            + '<div style="font-size:11.5px;color:#525866;line-height:1.35;margin-top:2px;font-variant-numeric:tabular-nums;">'
+            + 'Dia ' + esc(dtShort || it.date || '-') + (tmShort ? (' às ' + esc(tmShort)) : '')
+            + (metaParts.length ? (' &bull; ' + metaParts.join(' &bull; ')) : '')
+            + '</div>'
+            + '</div>';
+        });
+        h += '</div>';
+      }
       h += '</div>';
     }
 
@@ -4844,11 +4853,17 @@
     if (skus.length > 0) {
       h += '<div style="margin-top:8px;padding-top:8px;border-top:1px solid #EAECEF;">'
         + '<div style="font-size:12px;font-weight:600;color:#111827;margin-bottom:4px;">Produto (' + skus.length + ')</div>';
-      skus.forEach(function (k) {
-        var sName = S.brSkuNames[k.id] || k.name || k.sku_name || ('SKU #' + (k.id || ''));
+      skus.forEach(function (k, ki) {
+        var kId = k.id != null ? String(k.id) : '';
+        var sResolved = (kId && (S.brSkuNames[kId] || (S.eahSkuNames && S.eahSkuNames[kId]) || (S._skuNameCache && S._skuNameCache[kId]))) || k.name || k.sku_name || '';
+        var sName = sResolved || ('SKU #' + (kId || ''));
+        var sErr = !sResolved && kId && S.brSkuErr ? (S.brSkuErr[kId] || '') : '';
         var qty = k.quantity != null ? k.quantity : (k.qty || 1);
-        h += '<div class="xrw" style="margin-top:3px;font-size:12px;color:#374151;">'
-          + '<span class="xsku-hold" data-psq="' + esc(sName) + '" title="Segure para pesquisar no Google" style="flex:1;line-height:1.35;">' + esc(sName) + '</span>'
+        h += '<div class="xrw" style="margin-top:3px;font-size:12px;color:#374151;align-items:flex-start;">'
+          + '<div style="flex:1;min-width:0;line-height:1.35;">'
+          + '<span class="xsku-hold" data-psq="' + esc(sName) + '" title="Segure para pesquisar no Google">' + esc(sName) + '</span>'
+          + (sErr ? '<div style="font-size:11px;color:#858C97;margin-top:2px;">' + esc(sErr) + ' &bull; <button type="button" class="xlink" data-skuretry="' + esc(ki) + '" style="padding:0;font-size:11px;">Tentar novamente</button></div>' : '')
+          + '</div>'
           + '<span class="xg gnt" style="flex-shrink:0;">Qtd: ' + qty + '</span></div>';
       });
       h += '</div>';
@@ -4933,10 +4948,14 @@
         h += '<div class="xmt">Nenhum SKU listado para este pedido.</div>';
       } else {
         skus.forEach(function (k, kidx) {
-          var sName = S.brSkuNames[k.id] || k.name || k.sku_name || ('SKU #' + (k.id || ''));
+          var kId = k.id != null ? String(k.id) : '';
+          var sResolved = (kId && (S.brSkuNames[kId] || (S.eahSkuNames && S.eahSkuNames[kId]) || (S._skuNameCache && S._skuNameCache[kId]))) || k.name || k.sku_name || '';
+          var sName = sResolved || ('SKU #' + (kId || ''));
+          var sErr = !sResolved && kId && S.brSkuErr ? (S.brSkuErr[kId] || '') : '';
           var qty = k.quantity != null ? k.quantity : (k.qty || 1);
           h += '<div style="padding:8px 0;' + (kidx > 0 ? 'border-top:1px solid #EAECEF;' : '') + '">'
             + '<div class="xrw"><span class="xsku-hold" data-psq="' + esc(sName) + '" title="Segure para pesquisar no Google" style="font-size:13px;font-weight:600;color:#111827;flex:1;">' + esc(sName) + '</span><span class="xg gnt">Qtd: ' + qty + '</span></div>'
+            + (sErr ? '<div class="xmt" style="color:#858C97;">' + esc(sErr) + ' &bull; <button type="button" class="xlink" data-skuretry="' + esc(kidx) + '" style="padding:0;font-size:11.5px;">Tentar novamente</button></div>' : '')
             + '<div class="xmt">Categoria: <span style="color:#374151;font-weight:500;">' + esc([k.category, k.sub_category, k.sub_sub_category].filter(Boolean).join(' > ') || '-') + '</span></div>'
             + '<div class="xmt">Dimensões: <span style="color:#374151;font-weight:500;">' + (k.length || 0) + 'x' + (k.width || 0) + 'x' + (k.height || 0) + ' cm</span> &bull; Peso: <span style="color:#374151;font-weight:500;">' + (k.item_weight || 0) + ' kg</span></div></div>';
         });
@@ -5953,24 +5972,17 @@
       S.sync = nowS();
 
       var eahSkus = (tradeInfo && tradeInfo.sku_list) || [];
-      var eahAllowed = (tradeInfo && tradeInfo.sensitive_permission && tradeInfo.sensitive_permission.click_to_view_field_list) || [];
-      var eahCanName = !eahAllowed.length || eahAllowed.indexOf('name') >= 0;
-      if (eahCanName && eahSkus.length) {
-        var nameCalls = [];
+      if (eahSkus.length) {
         eahSkus.forEach(function (sk) {
-          if (sk && !sk.name && sk.id) {
-            nameCalls.push(
-              api('/api/fleet_order/order/detail/show_sensitive_data?shipment_id=' + q + '&data_field=name&id=' + encodeURIComponent(sk.id))
-                .then(function (d) { if (d && d.data_detail) S.eahSkuNames[sk.id] = d.data_detail; })
-                .catch(function () {})
-            );
-          }
-        });
-        if (nameCalls.length) {
-          Promise.all(nameCalls).then(function () {
-            if (S.mod === 'eah' && S.eahBr === clean && (S.eahStep === 'pick' || S.eahStep === 'resolve' || S.eahStep === 'done')) draw({ silent: true });
+          var kId = sk && sk.id != null ? String(sk.id) : '';
+          if (!sk || (!kId && !sk.sku_id)) return;
+          fetchBrSkuName(clean, sk, function (val) {
+            if (val && kId) S.eahSkuNames[kId] = val;
+            if (val && S.mod === 'eah' && S.eahBr === clean && (S.eahStep === 'pick' || S.eahStep === 'resolve' || S.eahStep === 'done')) {
+              draw({ silent: true });
+            }
           });
-        }
+        });
       }
 
       var eo = latestRes && latestRes.eo_info;
@@ -6266,7 +6278,8 @@
     if (!list.length) return '';
     var out = '<div style="' + (marginStyle || 'margin-bottom:10px;') + 'padding:8px 10px;background:#F8F9FA;border:1px solid #EAECEF;border-radius:6px;">';
     list.forEach(function (k, ki) {
-      var sNm = (S.eahSkuNames && S.eahSkuNames[k.id]) || k.name || k.sku_name || ('SKU #' + (k.id || ''));
+      var kId = k.id != null ? String(k.id) : '';
+      var sNm = (kId && ((S.eahSkuNames && S.eahSkuNames[kId]) || (S.brSkuNames && S.brSkuNames[kId]) || (S._skuNameCache && S._skuNameCache[kId]))) || k.name || k.sku_name || ('SKU #' + (kId || ''));
       var qty = k.quantity != null ? k.quantity : (k.qty || 1);
       out += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;' + (ki > 0 ? 'margin-top:6px;padding-top:6px;border-top:1px solid #EAECEF;' : '') + '">'
         + '<div class="xsku-hold" data-psq="' + esc(sNm) + '" title="Segure para pesquisar no Google" style="font-size:12px;color:#111827;line-height:1.35;min-width:0;flex:1;word-break:break-word;">' + esc(sNm) + '</div>'
@@ -6799,7 +6812,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.75');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.76');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -6813,18 +6826,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.75');
+      subHtml = esc('Pesquisa de Pacotes • v6.76');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.75');
+      subHtml = esc('Single Inbound & Resolve • v6.76');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.75');
+        : esc('Separação & Bipagem • v6.76');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.75');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.76');
     }
 
     var h = '';
@@ -6926,7 +6939,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.75</span>'
+      + '<span>SPX Mobile v6.76</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
@@ -7353,6 +7366,32 @@
     on('sxbrev', function () { S.brRev = !S.brRev; draw(); });
     on('sxpath-tog', function () { S.brPathOpen = !S.brPathOpen; draw(); });
     on('sxbench-tog', function () { S.brBenchOpen = !S.brBenchOpen; draw(); });
+    on('sxoh-tog', function () { S.brOhOpen = !S.brOhOpen; draw(); });
+    root.querySelectorAll('[data-skuretry]').forEach(function (e) {
+      e.onclick = function (ev) {
+        ev.stopPropagation();
+        var ki = parseInt(e.getAttribute('data-skuretry'), 10);
+        var sks = (S.brTrade && S.brTrade.sku_list) || [];
+        var sk = !isNaN(ki) ? sks[ki] : null;
+        if (!sk || !S.brId) return;
+        var kId = sk.id != null ? String(sk.id) : '';
+        if (kId && S.brSkuErr) delete S.brSkuErr[kId];
+        e.textContent = 'Buscando...';
+        e.disabled = true;
+        fetchBrSkuName(S.brId, sk, function (val, errMsg) {
+          if (val) {
+            S.brSkuNames[kId] = val;
+            if (!S._skuNameCache) S._skuNameCache = {};
+            S._skuNameCache[kId] = val;
+            if (S.brSkuErr) delete S.brSkuErr[kId];
+          } else if (kId) {
+            if (!S.brSkuErr) S.brSkuErr = {};
+            S.brSkuErr[kId] = errMsg || 'Indisponível';
+          }
+          if (S.mod === 'order') draw({ silent: true });
+        });
+      };
+    });
 
     // EAH
     on('sxeahgo', function () {
@@ -8376,14 +8415,83 @@
     });
   }
 
+  function extractSensValue(d) {
+    if (!d) return '';
+    if (typeof d === 'string') return d.trim();
+    if (d.data_detail != null && String(d.data_detail).trim()) return String(d.data_detail).trim();
+    if (d.value != null && String(d.value).trim()) return String(d.value).trim();
+    if (d.name != null && String(d.name).trim()) return String(d.name).trim();
+    return '';
+  }
+
+  function fetchBrSkuName(shipmentId, sk, onDone) {
+    var kId = sk && sk.id != null ? String(sk.id) : '';
+    var altId = sk && sk.sku_id != null && String(sk.sku_id) !== kId ? String(sk.sku_id) : '';
+    if (!kId && !altId) { if (onDone) onDone('', 'ID ausente'); return Promise.resolve(''); }
+    var direct = sk && (sk.name || sk.sku_name);
+    if (direct) {
+      if (kId) {
+        if (!S._skuNameCache) S._skuNameCache = {};
+        S._skuNameCache[kId] = direct;
+      }
+      if (onDone) onDone(direct, '');
+      return Promise.resolve(direct);
+    }
+    var cached = (kId && S._skuNameCache && S._skuNameCache[kId]) || (altId && S._skuNameCache && S._skuNameCache[altId]) || '';
+    if (cached) {
+      if (onDone) onDone(cached, '');
+      return Promise.resolve(cached);
+    }
+    var q = encodeURIComponent(String(shipmentId || '').toUpperCase().trim());
+    var ids = [];
+    if (kId) ids.push(kId);
+    if (altId) ids.push(altId);
+    var lastErr = '';
+    var delays = [0, 500, 1200];
+
+    function tryFetch(idIdx, attempt) {
+      var curId = ids[idIdx];
+      var url = '/api/fleet_order/order/detail/show_sensitive_data?shipment_id=' + q + '&data_field=name&id=' + encodeURIComponent(curId);
+      var wait = attempt === 0 ? 0 : delays[attempt];
+      var run = function () {
+        return api(url, { noCache: true }).then(function (d) {
+          var v = extractSensValue(d);
+          if (v) return v;
+          if (attempt < delays.length - 1) return tryFetch(idIdx, attempt + 1);
+          if (idIdx < ids.length - 1) return tryFetch(idIdx + 1, 0);
+          lastErr = lastErr || 'Não retornado pelo SPX';
+          return '';
+        }).catch(function (e) {
+          lastErr = (e && e.message) ? e.message : 'Erro ao consultar SKU';
+          if (attempt < delays.length - 1) return tryFetch(idIdx, attempt + 1);
+          if (idIdx < ids.length - 1) return tryFetch(idIdx + 1, 0);
+          return '';
+        });
+      };
+      if (wait > 0) {
+        return new Promise(function (resolve) { setTimeout(resolve, wait); }).then(run);
+      }
+      return run();
+    }
+
+    return tryFetch(0, 0).then(function (val) {
+      if (val && kId) {
+        if (!S._skuNameCache) S._skuNameCache = {};
+        S._skuNameCache[kId] = val;
+      }
+      if (onDone) onDone(val, val ? '' : (lastErr || 'Indisponível'));
+      return val;
+    });
+  }
+
   function openBr(id, onDone) {
     var clean = String(id || '').toUpperCase().trim();
     if (!clean) { if (onDone) onDone(); return; }
     var isSame = (S.mod === 'order' && S.brId === clean && !!S.brInfo);
     S.mod = 'order'; S.brId = clean; S.brIn = ''; S.er = '';
     if (!isSame) {
-      S.brTab = 'flow'; S.brExp = {}; S.brAllExp = false; S.brRev = true; S.brPathOpen = false; S.brBenchOpen = false;
-      S.brSens = {}; S.brSkuNames = {}; S.brCluster = ''; S.brAtInfo = null; S.ld = true;
+      S.brTab = 'flow'; S.brExp = {}; S.brAllExp = false; S.brRev = true; S.brPathOpen = false; S.brBenchOpen = false; S.brOhOpen = false;
+      S.brSens = {}; S.brSkuNames = {}; S.brSkuErr = {}; S.brCluster = ''; S.brAtInfo = null; S.ld = true;
       if (S.brRecent.indexOf(clean) < 0) { S.brRecent.unshift(clean); if (S.brRecent.length > 8) S.brRecent.pop(); }
       draw({ nav: true });
     }
@@ -8457,47 +8565,102 @@
         }).catch(function () {});
       })();
 
-      // Carrega automaticamente campos sensiveis permitidos (State, City, Neighborhood, SKU Name, Seller)
+      // Carrega campos sensiveis em fila priorizada (evita rate-limit e bloqueados):
+      // 1) Nome do SKU  2) Endereco do comprador  3) Dados do seller
       var trd = S.brTrade || {};
-      var allowed = (trd.sensitive_permission && trd.sensitive_permission.click_to_view_field_list) || [];
-      var canView = function (f) { return !allowed.length || allowed.indexOf(f) >= 0; };
-      var sensCalls = [];
-      function fetchSensOnce(url, onVal, attempt) {
-        return api(url).then(function (d) {
-          if (d && d.data_detail) { onVal(d.data_detail); return; }
-          if (!attempt) {
-            return new Promise(function (resolve) { setTimeout(resolve, 350); }).then(function () {
-              return fetchSensOnce(url, onVal, 1);
-            });
-          }
-        }).catch(function () {
-          if (!attempt) {
-            return new Promise(function (resolve) { setTimeout(resolve, 350); }).then(function () {
-              return fetchSensOnce(url, onVal, 1);
-            });
-          }
-        });
-      }
-      ['buyer_addr_state', 'buyer_addr_city', 'buyer_addr_district', 'buyer_addr_town', 'buyer_addr_zipcode', 'seller_name', 'shop_id', 'seller_addr_city', 'seller_addr_state'].forEach(function (fld) {
-        if (canView(fld)) {
-          sensCalls.push(
-            fetchSensOnce('/api/fleet_order/order/detail/show_sensitive_data?shipment_id=' + q + '&data_field=' + fld, function (val) {
-              S.brSens[fld] = val;
-            }, 0)
-          );
-        }
+      var trdPerm = trd.sensitive_permission || {};
+      var infPerm = (S.brInfo && S.brInfo.sensitive_permission) || {};
+      var allowedList = (trdPerm.click_to_view_field_list && trdPerm.click_to_view_field_list.length)
+        ? trdPerm.click_to_view_field_list
+        : (infPerm.click_to_view_field_list || []);
+      var blockedMap = {};
+      (trdPerm.blocked_field_list || []).concat(infPerm.blocked_field_list || []).forEach(function (f) {
+        blockedMap[f] = true;
       });
+      var canView = function (f) {
+        if (blockedMap[f]) return false;
+        return !allowedList.length || allowedList.indexOf(f) >= 0;
+      };
+
+      var tasks = [];
       ((trd.sku_list) || []).forEach(function (sk) {
-        if (!sk.name && sk.id && canView('name')) {
-          sensCalls.push(
-            fetchSensOnce('/api/fleet_order/order/detail/show_sensitive_data?shipment_id=' + q + '&data_field=name&id=' + encodeURIComponent(sk.id), function (val) {
-              S.brSkuNames[sk.id] = val;
-            }, 0)
-          );
+        var kId = sk && sk.id != null ? String(sk.id) : '';
+        var altId = sk && sk.sku_id != null ? String(sk.sku_id) : '';
+        if (!kId && !altId) return;
+        if (sk.name || sk.sku_name) {
+          var nmDirect = sk.name || sk.sku_name;
+          if (kId) { S.brSkuNames[kId] = nmDirect; if (!S._skuNameCache) S._skuNameCache = {}; S._skuNameCache[kId] = nmDirect; }
+          return;
         }
+        var cachedNm = (kId && S._skuNameCache && S._skuNameCache[kId]) || (altId && S._skuNameCache && S._skuNameCache[altId]) || '';
+        if (cachedNm) {
+          if (kId) S.brSkuNames[kId] = cachedNm;
+          return;
+        }
+        tasks.push(function () {
+          return fetchBrSkuName(clean, sk, function (val, errMsg) {
+            if (S.mod !== 'order' || S.brId !== clean) return;
+            if (val) {
+              if (kId) S.brSkuNames[kId] = val;
+              if (S.brSkuErr && kId) delete S.brSkuErr[kId];
+            } else if (kId) {
+              if (!S.brSkuErr) S.brSkuErr = {};
+              S.brSkuErr[kId] = errMsg || 'Indisponível';
+            }
+            draw({ silent: true });
+          });
+        });
       });
-      if (sensCalls.length) {
-        Promise.all(sensCalls).then(function () { if (S.mod === 'order' && S.brId === clean) draw({ silent: true }); });
+
+      var sensFields = ['buyer_addr_state', 'buyer_addr_city', 'buyer_addr_district', 'buyer_addr_town', 'seller_name', 'shop_id', 'seller_addr_city', 'seller_addr_state', 'buyer_addr_zipcode'];
+      sensFields.forEach(function (fld) {
+        if (!canView(fld)) return;
+        var isBuyer = fld.indexOf('buyer_addr_') === 0;
+        tasks.push(function () {
+          var url = '/api/fleet_order/order/detail/show_sensitive_data?shipment_id=' + q + '&data_field=' + fld;
+          var runTry = function (attempt) {
+            return api(url, { noCache: true }).then(function (d) {
+              var val = extractSensValue(d);
+              if (val) {
+                if (S.mod === 'order' && S.brId === clean) {
+                  S.brSens[fld] = val;
+                  if (isBuyer) draw({ silent: true });
+                }
+                return;
+              }
+              if (attempt < 1) {
+                return new Promise(function (resolve) { setTimeout(resolve, 450); }).then(function () { return runTry(1); });
+              }
+            }).catch(function () {
+              if (attempt < 1) {
+                return new Promise(function (resolve) { setTimeout(resolve, 450); }).then(function () { return runTry(1); });
+              }
+            });
+          };
+          return runTry(0);
+        });
+      });
+
+      if (tasks.length) {
+        var tIdx = 0;
+        var active = 0;
+        var maxConc = 2;
+        var pump = function () {
+          if (S.mod !== 'order' || S.brId !== clean) return;
+          while (active < maxConc && tIdx < tasks.length) {
+            active++;
+            var fn = tasks[tIdx++];
+            Promise.resolve().then(fn).finally(function () {
+              active--;
+              if (tIdx >= tasks.length && active === 0) {
+                if (S.mod === 'order' && S.brId === clean) draw({ silent: true });
+              } else {
+                setTimeout(pump, 90);
+              }
+            });
+          }
+        };
+        pump();
       }
     }).catch(function (e) {
       S.brInfo = null; S.brTrack = null; S.er = e.message;
