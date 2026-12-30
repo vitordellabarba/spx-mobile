@@ -3512,7 +3512,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.73</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.74</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -4731,10 +4731,15 @@
       fi.cluster_name, fi.cluster, fi.forward_driver_zone_name, fi.driver_zone_name, fi.zone_name,
       bi.cluster_name, bi.cluster, bi.driver_zone_name
     ]) || '-';
+    var destCityState = (bCity !== '-' && bState !== '-') ? (bCity + ' / ' + bState) : (bCity !== '-' ? bCity : (bState !== '-' ? bState : ''));
+    var destParts = [];
+    if (destCityState) destParts.push(destCityState);
+    if (bNeigh !== '-') destParts.push(bNeigh);
+    var destDisp = destParts.length ? destParts.join(' — ') : (fi.dest_site_name || bi.destination_station || 'Não retornado');
     h += '<div style="margin-top:8px;padding-top:4px;border-top:1px solid #EAECEF;">'
       + (si.shopee_order_sn ? '<div class="xkv-row"><span class="xkv-k">Order SN</span><span class="xkv-v">' + esc(si.shopee_order_sn) + '</span></div>' : '')
       + '<div class="xkv-row"><span class="xkv-k">Station Atual</span><span class="xkv-v" style="font-weight:600;color:#111827;">' + esc(curStation) + '</span></div>'
-      + '<div class="xkv-row"><span class="xkv-k">Destino</span><span class="xkv-v">' + esc(bCity + ' / ' + bState + ' — ' + bNeigh) + '</span></div>'
+      + '<div class="xkv-row"><span class="xkv-k">Destino</span><span class="xkv-v">' + esc(destDisp) + '</span></div>'
       + '<div class="xkv-row"><span class="xkv-k">Cluster</span><span class="xkv-v">' + esc(clusterVal) + '</span></div>';
 
     if (origPath.length || actPath.length || fbChain.length || retPath.length) {
@@ -6794,7 +6799,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.73');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.74');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -6808,18 +6813,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.73');
+      subHtml = esc('Pesquisa de Pacotes • v6.74');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.73');
+      subHtml = esc('Single Inbound & Resolve • v6.74');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.73');
+        : esc('Separação & Bipagem • v6.74');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.73');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.74');
     }
 
     var h = '';
@@ -6921,7 +6926,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.73</span>'
+      + '<span>SPX Mobile v6.74</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
@@ -8457,21 +8462,37 @@
       var allowed = (trd.sensitive_permission && trd.sensitive_permission.click_to_view_field_list) || [];
       var canView = function (f) { return !allowed.length || allowed.indexOf(f) >= 0; };
       var sensCalls = [];
+      function fetchSensOnce(url, onVal, attempt) {
+        return api(url).then(function (d) {
+          if (d && d.data_detail) { onVal(d.data_detail); return; }
+          if (!attempt) {
+            return new Promise(function (resolve) { setTimeout(resolve, 350); }).then(function () {
+              return fetchSensOnce(url, onVal, 1);
+            });
+          }
+        }).catch(function () {
+          if (!attempt) {
+            return new Promise(function (resolve) { setTimeout(resolve, 350); }).then(function () {
+              return fetchSensOnce(url, onVal, 1);
+            });
+          }
+        });
+      }
       ['buyer_addr_state', 'buyer_addr_city', 'buyer_addr_district', 'buyer_addr_town', 'buyer_addr_zipcode', 'seller_name', 'shop_id', 'seller_addr_city', 'seller_addr_state'].forEach(function (fld) {
         if (canView(fld)) {
           sensCalls.push(
-            api('/api/fleet_order/order/detail/show_sensitive_data?shipment_id=' + q + '&data_field=' + fld)
-              .then(function (d) { if (d && d.data_detail) S.brSens[fld] = d.data_detail; })
-              .catch(function () {})
+            fetchSensOnce('/api/fleet_order/order/detail/show_sensitive_data?shipment_id=' + q + '&data_field=' + fld, function (val) {
+              S.brSens[fld] = val;
+            }, 0)
           );
         }
       });
       ((trd.sku_list) || []).forEach(function (sk) {
         if (!sk.name && sk.id && canView('name')) {
           sensCalls.push(
-            api('/api/fleet_order/order/detail/show_sensitive_data?shipment_id=' + q + '&data_field=name&id=' + encodeURIComponent(sk.id))
-              .then(function (d) { if (d && d.data_detail) S.brSkuNames[sk.id] = d.data_detail; })
-              .catch(function () {})
+            fetchSensOnce('/api/fleet_order/order/detail/show_sensitive_data?shipment_id=' + q + '&data_field=name&id=' + encodeURIComponent(sk.id), function (val) {
+              S.brSkuNames[sk.id] = val;
+            }, 0)
           );
         }
       });
