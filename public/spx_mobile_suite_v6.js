@@ -583,6 +583,29 @@
     + '.xcam-v2-sess{background:#FFFFFF;border:1px solid #EAECEF;border-radius:6px;padding:8px 10px;}'
     + '.xcam-v2-srow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:6px;border:1px solid transparent;}'
     + '.xcam-v2-srow.in{animation:sxRowIn 200ms cubic-bezier(.16,1,.3,1) both;}'
+    + '@keyframes sxPsPop{0'+P+'{opacity:0;transform:translateY(6px) scale(.92);}22'+P+'{opacity:1;transform:translateY(-2px) scale(1.04);}100'+P+'{opacity:0;transform:translateY(-14px) scale(1);}}'
+    + '.xps-arc{transition:stroke-dashoffset 480ms cubic-bezier(.22,1,.36,1);}'
+    + '.xps-cprog{background:#FFFFFF;border:1px solid #EAECEF;border-radius:8px;padding:7px 10px;display:flex;align-items:center;gap:11px;position:relative;}'
+    + '.xps-rwrap{position:relative;display:flex;align-items:center;justify-content:center;flex-shrink:0;}'
+    + '.xps-crpct{position:absolute;font-size:11.5px;font-weight:700;color:#2B3445;font-variant-numeric:tabular-nums;}'
+    + '.xps-cmeta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}'
+    + '.xps-ctop{display:flex;align-items:center;justify-content:space-between;gap:6px;}'
+    + '.xps-clbl{font-size:11px;font-weight:600;color:#525866;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+    + '.xps-crate{font-size:13px;font-weight:700;color:#111827;font-variant-numeric:tabular-nums;flex-shrink:0;}'
+    + '.xps-cnums{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;font-size:11.5px;color:#6B7280;font-variant-numeric:tabular-nums;}'
+    + '.xps-cnums b{color:#111827;font-weight:600;}'
+    + '.xps-plus{position:absolute;right:10px;top:-7px;font-size:11px;font-weight:700;color:#3B71F6;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:99px;padding:1px 6px;opacity:0;pointer-events:none;font-variant-numeric:tabular-nums;}'
+    + '.xps-plus.pop{animation:sxPsPop 680ms cubic-bezier(.22,1,.36,1) both;}'
+    + '.xps-dbox{display:flex;flex-direction:column;align-items:center;padding:8px 0 10px;}'
+    + '.xps-dctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px;}'
+    + '.xps-dpct{font-size:26px;font-weight:700;color:#2B3445;letter-spacing:-0.4px;font-variant-numeric:tabular-nums;line-height:1.1;}'
+    + '.xps-dsub{font-size:11px;color:#6B7280;margin-top:3px;line-height:1.25;}'
+    + '.xps-tot{border-top:1px solid #EAECEF;padding:9px 2px 7px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#6B7280;}'
+    + '.xps-tot b{font-size:16px;font-weight:700;color:#2B3445;font-variant-numeric:tabular-nums;}'
+    + '.xps-sbox{background:#F7F8FA;border-radius:5px;padding:2px 10px;}'
+    + '.xps-srow{display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:12.5px;color:#6B7280;}'
+    + '.xps-srow+.xps-srow{border-top:1px solid #ECEEF2;}'
+    + '.xps-srow b{font-size:14.5px;font-weight:700;color:#2B3445;font-variant-numeric:tabular-nums;}'
     + '.xcam-v2-body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;}'
     + '.xcam-v2-grip{width:36px;height:4px;border-radius:2px;background:#CBD5E1;margin:0 auto 6px;}'
     + '.xcam-v2-shbd{position:absolute;inset:0;background:rgba(17,24,39,.48);z-index:12;opacity:0;pointer-events:none;transition:opacity 220ms cubic-bezier(.16,1,.3,1);}'
@@ -727,6 +750,9 @@
     psSound: true,
     psFeed: [],
     psLast: null,
+    psDetOpen: false,
+    psLastPct: 0,
+    psLastTaskId: '',
     // LineHaul
     lhTab: 'pending',
     lhSub: 'inbound',
@@ -1608,6 +1634,26 @@
     }).catch(function () {}).finally(function () { if (onDone) onDone(); });
   }
 
+  function parcelProgMetrics(dt) {
+    dt = dt || {};
+    var expected = Math.max(0, Number(dt.expected || 0));
+    var scanned = Math.max(0, Number(dt.scanned || 0));
+    var unscanned = Math.max(0, Number(dt.unscanned != null ? dt.unscanned : (dt.expected_unscanned || 0)));
+    var total = dt.total != null ? Math.max(0, Number(dt.total)) : ((scanned + unscanned) || expected);
+    var expSc = dt.expected_scanned != null ? Math.max(0, Number(dt.expected_scanned)) : Math.max(0, expected - unscanned);
+    var rate = 0;
+    if (dt.expected_scanned_rate != null && !isNaN(Number(dt.expected_scanned_rate))) {
+      rate = Number(dt.expected_scanned_rate);
+    } else if (dt.expected_scanned_rate_str) {
+      var parsed = parseFloat(String(dt.expected_scanned_rate_str).replace(',', '.'));
+      rate = isNaN(parsed) ? 0 : parsed;
+    } else if (expected > 0) {
+      rate = (expSc / expected) * 100;
+    }
+    rate = Math.max(0, Math.min(100, rate));
+    return { expected: expected, total: total, scanned: scanned, unscanned: unscanned, expSc: expSc, rate: rate };
+  }
+
   function loadParcelDetail(task, silent, onDone) {
     if (!task) { if (onDone) onDone(); return; }
     var isSame = S.psTask && S.psTask.task_id === task.task_id && S.psView === 'detail';
@@ -1618,6 +1664,9 @@
       S.psErr = '';
       S.psOrdPage = 1;
       S.psTab = 'feed';
+      S.psDetOpen = false;
+      S.psLastPct = 0;
+      S.psLastTaskId = task.task_id || '';
       draw({ nav: true });
     }
     var stId = S.stationId || 10431;
@@ -1633,6 +1682,7 @@
       S.sync = nowS();
       S.psLd = false;
       S.psErr = '';
+      if (window.__sxPsCamProgSync) { try { window.__sxPsCamProgSync(S.psDetail); } catch (_) {} }
       draw({ silent: !!silent });
     }).catch(function (e) {
       S.psLd = false;
@@ -1744,13 +1794,31 @@
       + '<div class="xcam-v2-body" id="ps-cam-body">'
       + '<div class="xcam-v2-vf" id="ps-cam-vf">'
       + '<video id="sx-vid" autoplay playsinline webkit-playsinline muted></video>'
-      + '<div class="xcam-v2-fr" id="ps-cam-frame" style="height:136px;"><div class="xcam-v2-c tl"></div><div class="xcam-v2-c tr"></div><div class="xcam-v2-c bl"></div><div class="xcam-v2-c br"></div><div class="xcam-v2-sw"></div></div>'
+      + '<div class="xcam-v2-fr" id="ps-cam-frame" style="height:126px;"><div class="xcam-v2-c tl"></div><div class="xcam-v2-c tr"></div><div class="xcam-v2-c bl"></div><div class="xcam-v2-c br"></div><div class="xcam-v2-sw"></div></div>'
       + '<div class="xcam-v2-optbar" id="ps-cam-optbar">'
       + '<button type="button" class="xcam-v2-opt" id="ps-cam-zoom">1x</button>'
       + '<button type="button" class="xcam-v2-opt" id="ps-cam-torch">Luz</button>'
       + '<button type="button" class="xcam-v2-opt" id="ps-cam-boost">Reforço</button>'
       + '</div></div>'
       + '<div class="xcam-v2-dock" id="ps-cam-dock">'
+      + '<div class="xps-cprog" id="ps-cam-prog">'
+      + '<span class="xps-plus" id="ps-cam-plus">+1</span>'
+      + '<div class="xps-rwrap" style="width:58px;height:58px;">'
+      + '<svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true">'
+      + '<circle cx="29" cy="29" r="24" fill="none" stroke="#ECEEF2" stroke-width="5.2" />'
+      + '<circle id="ps-cam-arc" class="xps-arc" cx="29" cy="29" r="24" fill="none" stroke="#3B71F6" stroke-width="5.2" stroke-linecap="round" transform="rotate(-90 29 29)" />'
+      + '</svg>'
+      + '<span class="xps-crpct" id="ps-cam-rpct">0' + P + '</span>'
+      + '</div>'
+      + '<div class="xps-cmeta">'
+      + '<div class="xps-ctop">'
+      + '<span class="xps-clbl">Expected Order Scanned</span>'
+      + '<span class="xps-crate" id="ps-cam-rate">0.00' + P + '</span>'
+      + '</div>'
+      + '<div class="xps-cnums">'
+      + '<span>Scanned <b id="ps-cam-sc">0</b> / <b id="ps-cam-tot">0</b></span>'
+      + '<span>Unscanned <b id="ps-cam-un">0</b></span>'
+      + '</div></div></div>'
       + '<div class="xcam-v2-ban" id="ps-cam-banner">Aponte para QR, Código de Barras ou texto BR...</div>'
       + '<div style="display:grid;grid-template-columns:1fr auto;gap:6px;">'
       + '<label for="ps-qr-file" class="xb" style="cursor:pointer;min-height:36px;font-size:12px;">Foto do Código<input id="ps-qr-file" type="file" accept="image/*" capture="environment" style="display:none;"></label>'
@@ -1762,7 +1830,7 @@
       + '<span style="display:inline-flex;align-items:center;gap:6px;"><span>Bipados na sessão</span><span class="xg gnt" id="ps-cam-cnt" style="font-size:10.5px;">' + S.psFeed.length + '</span></span>'
       + '<span style="font-size:11.5px;font-weight:600;color:#E03E23;">Ver lista &#9652;</span>'
       + '</div>'
-      + '<div id="ps-cam-list" style="display:flex;flex-direction:column;gap:4px;max-height:138px;overflow-y:auto;"></div>'
+      + '<div id="ps-cam-list" style="display:flex;flex-direction:column;gap:4px;max-height:112px;overflow-y:auto;"></div>'
       + '</div></div>'
       + '<div class="xcam-v2-shbd" id="ps-sh-bd"></div>'
       + '<div class="xcam-v2-sheet" id="ps-sheet">'
@@ -1797,6 +1865,57 @@
     var btnMulti = ov.querySelector('#ps-m-multi');
     var modeLine = ov.querySelector('#ps-m-line');
     var btnSnd = ov.querySelector('#ps-cam-snd');
+    var camArc = ov.querySelector('#ps-cam-arc');
+    var camRpct = ov.querySelector('#ps-cam-rpct');
+    var camRate = ov.querySelector('#ps-cam-rate');
+    var camSc = ov.querySelector('#ps-cam-sc');
+    var camTot = ov.querySelector('#ps-cam-tot');
+    var camUn = ov.querySelector('#ps-cam-un');
+    var camPlus = ov.querySelector('#ps-cam-plus');
+    var CAM_C = 2 * Math.PI * 24;
+    var camPrevRate = 0, camPrevExpSc = -1, camRaf = null;
+    if (camArc) {
+      camArc.style.strokeDasharray = CAM_C.toFixed(2);
+      camArc.style.strokeDashoffset = CAM_C.toFixed(2);
+    }
+
+    function syncCamProg(dtObj, isInit) {
+      if (!active || stopped) return;
+      var m = parcelProgMetrics(dtObj || S.psDetail || S.psTask);
+      if (camSc) camSc.textContent = fmtInt(m.scanned);
+      if (camTot) camTot.textContent = fmtInt(m.total);
+      if (camUn) camUn.textContent = fmtInt(m.unscanned);
+      if (camArc) camArc.style.strokeDashoffset = (CAM_C * (1 - m.rate / 100)).toFixed(2);
+      if (!isInit && camPrevExpSc >= 0 && m.expSc > camPrevExpSc && camPlus) {
+        camPlus.textContent = '+' + (m.expSc - camPrevExpSc);
+        camPlus.classList.remove('pop');
+        void camPlus.offsetWidth;
+        camPlus.classList.add('pop');
+      }
+      if (camRaf) { cancelAnimationFrame(camRaf); camRaf = null; }
+      var start = camPrevRate, target = m.rate, t0 = performance.now(), dur = 420;
+      if (Math.abs(target - start) < 0.005) {
+        camPrevRate = target;
+        if (camRate) camRate.textContent = target.toFixed(2) + P;
+        if (camRpct) camRpct.textContent = Math.round(target) + P;
+      } else {
+        (function step(now) {
+          if (!active || stopped) return;
+          var k = Math.min(1, (now - t0) / dur);
+          var ease = 1 - Math.pow(1 - k, 3);
+          var cur = start + (target - start) * ease;
+          camPrevRate = cur;
+          if (camRate) camRate.textContent = cur.toFixed(2) + P;
+          if (camRpct) camRpct.textContent = Math.round(cur) + P;
+          if (k < 1) camRaf = requestAnimationFrame(step);
+          else camRaf = null;
+        })(t0);
+      }
+      camPrevExpSc = m.expSc;
+      S.psLastPct = m.rate;
+    }
+    window.__sxPsCamProgSync = function (d) { if (active && !stopped) syncCamProg(d, false); };
+    requestAnimationFrame(function () { syncCamProg(S.psDetail || S.psTask, true); });
 
     function syncModeLine(instant) {
       var activeBtn = mode === 'multi' ? btnMulti : btnSingle;
@@ -2041,6 +2160,8 @@
       if (timer) { clearTimeout(timer); timer = null; }
       if (ocrTimer) { clearTimeout(ocrTimer); ocrTimer = null; }
       clearTimeout(cornerTimer);
+      if (camRaf) { cancelAnimationFrame(camRaf); camRaf = null; }
+      window.__sxPsCamProgSync = null;
       window.removeEventListener('touchmove', shOnMove);
       window.removeEventListener('mousemove', shOnMove);
       window.removeEventListener('touchend', shOnEnd);
@@ -2440,22 +2561,43 @@
     var tk = S.psTask || {};
     var dt = S.psDetail || tk;
     var si = parcelTaskSt(dt.status != null ? dt.status : tk.status);
+    var pm = parcelProgMetrics(dt);
+    var tCirc = 2 * Math.PI * 66;
+    var initPct = Math.max(0, Math.min(100, S.psLastTaskId === (tk.task_id || '') ? (S.psLastPct || 0) : 0));
+    var initOff = (tCirc * (1 - initPct / 100)).toFixed(2);
     h += '<div class="xc">'
-      + '<div class="xrw" style="margin-bottom:6px;">'
+      + '<div class="xrw" style="margin-bottom:4px;">'
       + '<span style="font-size:14px;font-weight:700;color:#111827;font-family:monospace;">' + esc(tk.task_id || '-') + '</span>'
       + '<span class="xg g' + si[1] + '">' + esc(si[0]) + '</span></div>'
-      + '<div class="xstat xstat4">'
-      + '<div class="xstat-i"><div class="xkl">Expected</div><div class="xkv">' + (dt.expected || 0) + '</div></div>'
-      + '<div class="xstat-i"><div class="xkl">Scanned</div><div class="xkv cok">' + (dt.scanned || 0) + '</div></div>'
-      + '<div class="xstat-i"><div class="xkl">Unscanned</div><div class="xkv ' + ((dt.unscanned || 0) > 0 ? 'cer' : 'cmut') + '">' + (dt.unscanned || 0) + '</div></div>'
-      + '<div class="xstat-i"><div class="xkl">Backlog</div><div class="xkv">' + (dt.backlog || 0) + '</div></div>'
+      + '<div class="xps-dbox">'
+      + '<div class="xps-rwrap" style="width:156px;height:156px;">'
+      + '<svg width="156" height="156" viewBox="0 0 156 156" aria-hidden="true">'
+      + '<circle cx="78" cy="78" r="66" fill="none" stroke="#F1F3F6" stroke-width="12" />'
+      + '<circle id="sxps-task-arc" class="xps-arc" cx="78" cy="78" r="66" fill="none" stroke="#3B71F6" stroke-width="12" stroke-linecap="round" transform="rotate(-90 78 78)" stroke-dasharray="' + tCirc.toFixed(2) + '" stroke-dashoffset="' + initOff + '" data-circ="' + tCirc.toFixed(2) + '" data-target-pct="' + pm.rate.toFixed(4) + '" />'
+      + '</svg>'
+      + '<div class="xps-dctr">'
+      + '<div class="xps-dpct" id="sxps-task-pct">' + initPct.toFixed(2) + P + '</div>'
+      + '<div class="xps-dsub">Expected Order<br>Scanned</div>'
+      + '</div></div></div>'
+      + '<div class="xps-tot"><span>Total</span><b>' + esc(fmtInt(pm.total)) + '</b></div>'
+      + '<div class="xps-sbox">'
+      + '<div class="xps-srow"><span>Unscanned</span><b>' + esc(fmtInt(pm.unscanned)) + '</b></div>'
+      + '<div class="xps-srow"><span>Scanned</span><b>' + esc(fmtInt(pm.scanned)) + '</b></div>'
       + '</div>'
-      + '<div class="xstat xstat4">'
-      + '<div class="xstat-i"><div class="xkl">Exception</div><div class="xkv ' + ((dt.exception || 0) > 0 ? 'cer' : 'cmut') + '">' + (dt.exception || 0) + '</div></div>'
-      + '<div class="xstat-i"><div class="xkl">Liquidate</div><div class="xkv ' + ((dt.liquidate || 0) > 0 ? 'cwn' : 'cmut') + '">' + (dt.liquidate || 0) + '</div></div>'
-      + '<div class="xstat-i"><div class="xkl">Misplaced</div><div class="xkv ' + ((dt.misplaced || 0) > 0 ? 'cvt' : 'cmut') + '">' + (dt.misplaced || 0) + '</div></div>'
-      + '<div class="xstat-i"><div class="xkl">Missing</div><div class="xkv ' + ((dt.missing || 0) > 0 ? 'cer' : 'cmut') + '">' + (dt.missing || 0) + '</div></div>'
-      + '</div></div>';
+      + '<div class="xkv-row" style="margin-top:8px;padding-top:8px;padding-bottom:0;border-top:1px solid #EAECEF;border-bottom:0;">'
+      + '<span class="xkv-k">Detalhes</span>'
+      + '<button type="button" class="xcp" id="sxps-det-tog">' + (S.psDetOpen ? 'Ocultar &#9652;' : 'Ver &#9662;') + '</button>'
+      + '</div>';
+    if (S.psDetOpen) {
+      h += '<div class="xpath-panel" style="padding:8px 10px;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;">'
+        + '<div><div class="xkl" style="font-size:10px;">Backlog</div><div class="xkv" style="font-size:13px;">' + esc(fmtInt(dt.backlog || 0)) + '</div></div>'
+        + '<div><div class="xkl" style="font-size:10px;">Except.</div><div class="xkv ' + ((dt.exception || 0) > 0 ? 'cer' : 'cmut') + '" style="font-size:13px;">' + esc(fmtInt(dt.exception || 0)) + '</div></div>'
+        + '<div><div class="xkl" style="font-size:10px;">Liquid.</div><div class="xkv ' + ((dt.liquidate || 0) > 0 ? 'cwn' : 'cmut') + '" style="font-size:13px;">' + esc(fmtInt(dt.liquidate || 0)) + '</div></div>'
+        + '<div><div class="xkl" style="font-size:10px;">Mispl.</div><div class="xkv ' + ((dt.misplaced || 0) > 0 ? 'cvt' : 'cmut') + '" style="font-size:13px;">' + esc(fmtInt(dt.misplaced || 0)) + '</div></div>'
+        + '<div><div class="xkl" style="font-size:10px;">Missing</div><div class="xkv ' + ((dt.missing || 0) > 0 ? 'cer' : 'cmut') + '" style="font-size:13px;">' + esc(fmtInt(dt.missing || 0)) + '</div></div>'
+        + '</div>';
+    }
+    h += '</div>';
 
     // Mode + Scan Controls (only when task is open)
     var isTaskOpen = Number(dt.status != null ? dt.status : tk.status) === 4;
@@ -3354,7 +3496,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.58</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.59</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5965,7 +6107,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.58');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.59');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -5979,18 +6121,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.58');
+      subHtml = esc('Pesquisa de Pacotes • v6.59');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.58');
+      subHtml = esc('Single Inbound & Resolve • v6.59');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.58');
+        : esc('Separação & Bipagem • v6.59');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.58');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.59');
     }
 
     var h = '';
@@ -6092,7 +6234,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.58</span>'
+      + '<span>SPX Mobile v6.59</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
@@ -6720,6 +6862,39 @@
     on('sxpscam', function () { openParcelCamera(); });
     on('sxpsgo', function () { if (S.psIn.trim() && !S.psBusy) submitParcelScan(S.psIn); });
     on('sxps-clr', function () { S.psFeed = []; S.psLast = null; draw({ silent: true }); });
+    on('sxps-det-tog', function () { S.psDetOpen = !S.psDetOpen; draw({ silent: true }); });
+    if (S.mod === 'parcel' && S.psView === 'detail') {
+      var tArcEl = root.querySelector('#sxps-task-arc');
+      var tPctEl = root.querySelector('#sxps-task-pct');
+      if (tArcEl) {
+        var tCircN = parseFloat(tArcEl.getAttribute('data-circ')) || (2 * Math.PI * 66);
+        var tTarget = Math.max(0, Math.min(100, parseFloat(tArcEl.getAttribute('data-target-pct')) || 0));
+        var tStart = Math.max(0, Math.min(100, S.psLastTaskId === ((S.psTask && S.psTask.task_id) || '') ? (S.psLastPct || 0) : 0));
+        if (window.__sxPsTaskRaf) { cancelAnimationFrame(window.__sxPsTaskRaf); window.__sxPsTaskRaf = null; }
+        if (Math.abs(tTarget - tStart) < 0.001) {
+          tArcEl.style.strokeDashoffset = (tCircN * (1 - tTarget / 100)).toFixed(2);
+          if (tPctEl) tPctEl.textContent = tTarget.toFixed(2) + P;
+          S.psLastPct = tTarget;
+        } else {
+          S.psLastPct = tTarget;
+          var t0 = performance.now(), tDur = 460;
+          requestAnimationFrame(function () {
+            var curArc = root.querySelector('#sxps-task-arc');
+            if (curArc) curArc.style.strokeDashoffset = (tCircN * (1 - tTarget / 100)).toFixed(2);
+          });
+          (function stepT(now) {
+            var pEl = root.querySelector('#sxps-task-pct');
+            if (!pEl) { window.__sxPsTaskRaf = null; return; }
+            var k = Math.min(1, (now - t0) / tDur);
+            var ease = 1 - Math.pow(1 - k, 3);
+            var cur = tStart + (tTarget - tStart) * ease;
+            pEl.textContent = cur.toFixed(2) + P;
+            if (k < 1) window.__sxPsTaskRaf = requestAnimationFrame(stepT);
+            else window.__sxPsTaskRaf = null;
+          })(t0);
+        }
+      }
+    }
 
     // LineHaul
     root.querySelectorAll('[data-lhtab]').forEach(function (e) {
