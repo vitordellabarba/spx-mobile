@@ -3512,7 +3512,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.74</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.75</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -4735,7 +4735,7 @@
     var destParts = [];
     if (destCityState) destParts.push(destCityState);
     if (bNeigh !== '-') destParts.push(bNeigh);
-    var destDisp = destParts.length ? destParts.join(' — ') : (fi.dest_site_name || bi.destination_station || 'Não retornado');
+    var destDisp = destParts.length ? destParts.join(' — ') : (fi.dest_site_name || bi.destination_station || '- / - —');
     h += '<div style="margin-top:8px;padding-top:4px;border-top:1px solid #EAECEF;">'
       + (si.shopee_order_sn ? '<div class="xkv-row"><span class="xkv-k">Order SN</span><span class="xkv-v">' + esc(si.shopee_order_sn) + '</span></div>' : '')
       + '<div class="xkv-row"><span class="xkv-k">Station Atual</span><span class="xkv-v" style="font-weight:600;color:#111827;">' + esc(curStation) + '</span></div>'
@@ -6799,7 +6799,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.74');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.75');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -6813,18 +6813,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.74');
+      subHtml = esc('Pesquisa de Pacotes • v6.75');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.74');
+      subHtml = esc('Single Inbound & Resolve • v6.75');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.74');
+        : esc('Separação & Bipagem • v6.75');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.74');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.75');
     }
 
     var h = '';
@@ -6926,7 +6926,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.74</span>'
+      + '<span>SPX Mobile v6.75</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
