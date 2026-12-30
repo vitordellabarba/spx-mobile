@@ -3511,7 +3511,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.70</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.71</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5893,15 +5893,56 @@
     var q = encodeURIComponent(clean);
     var ordErr = null;
     Promise.all([
+      ensureCfg().catch(function () {}),
       api('/api/in-station/admin/common_site/eha/order_info?shipment_id=' + q).catch(function (e) { ordErr = e; return null; }),
       api('/api/in-station/admin/common_site/eha/query_latest_eo?shipment_id=' + q).catch(function () { return null; }),
-      api('/api/fleet_order/order/detail/trade_info?shipment_id=' + q).catch(function () { return null; })
+      api('/api/fleet_order/order/detail/trade_info?shipment_id=' + q).catch(function () { return null; }),
+      api('/api/fleet_order/order/detail/order_info?shipment_id=' + q).catch(function () { return null; }),
+      api('/api/fleet_order/order/detail/tracking_info?shipment_id=' + q).catch(function () { return null; })
     ]).then(function (res) {
-      var ordInfo = res[0];
-      var latestRes = res[1];
-      var tradeInfo = res[2];
+      var ordInfo = res[1];
+      var latestRes = res[2];
+      var tradeInfo = res[3];
+      var fo = res[4];
+      var trk = res[5] || {};
+      var foBi = (fo && fo.basic_info) || (fo && fo.order_info) || fo || {};
+      var foFi = (fo && fo.forward_info) || {};
+      var foRi = (fo && fo.return_info) || {};
+      var foExists = !!(foBi && (foBi.shipment_id || foBi.order_sn || foBi.order_status || foBi.fleet_order_id || (foBi.status != null && foBi.status !== '')));
+      var trkList = trk.tracking_list || [];
+      var lastMove = findNewestTrackingEvent(trkList);
+      var pkgSt = findNewestPackageStatus(trkList);
+      var stCode = trk.display_status != null ? trk.display_status : foBi.status;
+      var dispSt = (stCode != null && S.statusMap && S.statusMap[stCode]) ? trName(stCode) : (foBi.order_status || foBi.status_str || (foBi.status != null ? ordName(foBi.status) : '') || '');
+      var curStation = foBi.current_station_name || (lastMove && lastMove.station_name) || foBi.station_name || '';
+
+      var rawBasic = (ordInfo && ordInfo.order_basic_rsp) || null;
+      var eahStRaw = (rawBasic && rawBasic.order_status) || '';
+      var finalSt = (eahStRaw && !isLinehaulTruckStatus(eahStRaw))
+        ? eahStRaw
+        : (pkgSt || (!isLinehaulTruckStatus(dispSt) ? dispSt : '') || eahStRaw || dispSt);
+
+      if (rawBasic) {
+        S.eahBasic = Object.assign({}, rawBasic, {
+          order_status: finalSt,
+          current_station_name: curStation || rawBasic.current_station_name || ''
+        });
+      } else if (foExists || finalSt || curStation) {
+        S.eahBasic = {
+          order_status: finalSt,
+          current_station_name: curStation,
+          destination_station: foFi.dest_site_name || foBi.destination_station || foBi.dest_station_name || '',
+          return_destination_station: foRi.return_dest_site_name || foRi.dest_site_name || foBi.return_destination_station || '',
+          order_account: foBi.order_account || foBi.account_type || '',
+          source_type: foBi.source_type || '',
+          payment_method: foBi.payment_method || '',
+          forward: foBi.order_flow === 2 ? false : (foBi.forward !== false)
+        };
+      } else {
+        S.eahBasic = null;
+      }
+
       S.eahOrdInfo = ordInfo || null;
-      S.eahBasic = (ordInfo && ordInfo.order_basic_rsp) || null;
       S.eahTrade = tradeInfo || null;
       S.sync = nowS();
 
@@ -5982,40 +6023,12 @@
         }
       }
 
-      if (!S.eahBasic || !S.eahBasic.order_status) {
-        return Promise.all([
-          ensureCfg().catch(function () {}),
-          api('/api/fleet_order/order/detail/order_info?shipment_id=' + q).catch(function () { return null; }),
-          api('/api/fleet_order/order/detail/tracking_info?shipment_id=' + q).catch(function () { return null; })
-        ]).then(function (fres) {
-          var fo = fres[1];
-          var trk = fres[2] || {};
-          var bi = (fo && fo.basic_info) || (fo && fo.order_info) || fo || {};
-          var fi = (fo && fo.forward_info) || {};
-          var ri = (fo && fo.return_info) || {};
-          var foExists = !!(bi && (bi.shipment_id || bi.order_sn || bi.order_status || bi.fleet_order_id || (bi.status != null && bi.status !== '')));
-          if (foExists) {
-            var pkgSt = findNewestPackageStatus(trk.tracking_list || []);
-            var stCode = trk.display_status != null ? trk.display_status : bi.status;
-            var dispSt = (stCode != null && S.statusMap && S.statusMap[stCode]) ? trName(stCode) : (bi.order_status || bi.status_str || (bi.status != null ? ordName(bi.status) : '') || '');
-            var stTxt = pkgSt || dispSt;
-            S.eahBasic = S.eahBasic || {
-              order_status: stTxt,
-              destination_station: fi.dest_site_name || bi.destination_station || bi.dest_station_name || bi.current_station_name || '',
-              return_destination_station: ri.return_dest_site_name || ri.dest_site_name || bi.return_destination_station || '',
-              order_account: bi.order_account || bi.account_type || '',
-              source_type: bi.source_type || '',
-              payment_method: bi.payment_method || '',
-              forward: bi.order_flow === 2 ? false : (bi.forward !== false)
-            };
-            S.eahStep = 'pick';
-            return;
-          }
-          S.eahStep = 'scan';
-          S.er = (ordErr && ordErr.message) ? ordErr.message : ('BR ' + clean + ' não encontrado no SPX.');
-          triggerNativeHaptic('error');
-          toast('BR não encontrado no SPX: ' + clean);
-        });
+      if (!rawBasic && !foExists) {
+        S.eahStep = 'scan';
+        S.er = (ordErr && ordErr.message) ? ordErr.message : ('BR ' + clean + ' não encontrado no SPX.');
+        triggerNativeHaptic('error');
+        toast('BR não encontrado no SPX: ' + clean);
+        return;
       }
 
       S.eahStep = 'pick';
@@ -6269,6 +6282,7 @@
       var bs = S.eahBasic || {};
       var bsStatus = bs.order_status || '';
       var bsTone = bsStatus ? stTone(bsStatus) : 'nt';
+      var bsStation = bs.current_station_name || '';
       var oi = S.eahOrdInfo || {};
       var ohRsp = oi.on_hold_record_rsp || oi.on_hold_records || {};
       var fwdRecs = ohRsp.forward_list || ohRsp.forward_records || ohRsp.list || [];
@@ -6282,6 +6296,7 @@
         + '<div style="margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">'
         + '<span class="xbr-id" data-cp="' + esc(S.eahBr) + '" title="Toque para copiar BR">' + esc(S.eahBr) + ' ' + svgCopy + '</span>'
         + (bsStatus ? '<span class="xg g' + bsTone + '">' + esc(bsStatus) + '</span>' : '')
+        + (bsStation ? '<span class="xg gnt">' + esc(bsStation) + '</span>' : '')
         + '</div>'
         + '</div>'
         + '<button class="xb" id="sxeahreset" aria-label="Fechar" style="padding:6px 8px;min-height:32px;flex-shrink:0;">' + svgCls + '</button>'
@@ -6334,6 +6349,7 @@
       } else if (S.eahPickTab === 'basic') {
         h += '<div style="margin-bottom:10px;">'
           + '<div class="xkv-row"><span class="xkv-k">Status do Pedido</span><span class="xkv-v">' + esc(bs.order_status || '-') + '</span></div>'
+          + (bsStation ? '<div class="xkv-row"><span class="xkv-k">Station Atual</span><span class="xkv-v">' + esc(bsStation) + '</span></div>' : '')
           + '<div class="xkv-row"><span class="xkv-k">Destino</span><span class="xkv-v">' + esc(bs.destination_station || '-') + '</span></div>'
           + '<div class="xkv-row"><span class="xkv-k">Destino de retorno</span><span class="xkv-v">' + esc(bs.return_destination_station || '-') + '</span></div>'
           + '<div class="xkv-row"><span class="xkv-k">Conta do Pedido</span><span class="xkv-v">' + esc(bs.order_account || bs.account_type || 'Marketplace') + '</span></div>'
@@ -6365,6 +6381,7 @@
     } else if (S.eahStep === 'resolve' && S.eahEo) {
       var eo = S.eahEo;
       var eoPkgSt = (S.eahBasic && S.eahBasic.order_status) || '';
+      var eoCurSt = (S.eahBasic && S.eahBasic.current_station_name) || '';
       var eoPkgTn = eoPkgSt ? stTone(eoPkgSt) : 'nt';
       var reasons = eo.reasons || [];
       var showNum = reasons.length > 1;
@@ -6377,7 +6394,7 @@
         + '<span class="xbr-id" data-cp="' + esc(eo.shipment_id) + '" title="Toque para copiar BR">' + esc(eo.shipment_id) + ' ' + svgCopy + '</span>'
         + '<span class="xg g' + (eo.status_tone || 'wn') + '">' + esc(eo.status_str) + '</span>'
         + '</div>'
-        + (eoPkgSt ? '<div class="xkv-row"><span class="xkv-k">Status do Pacote</span><span class="xkv-v"><span class="xg g' + eoPkgTn + '">' + esc(eoPkgSt) + '</span></span></div>' : '')
+        + ((eoPkgSt || eoCurSt) ? '<div class="xkv-row"><span class="xkv-k">Status do Pacote</span><span class="xkv-v" style="display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap;">' + (eoPkgSt ? '<span class="xg g' + eoPkgTn + '">' + esc(eoPkgSt) + '</span>' : '') + (eoCurSt ? '<span class="xg gnt">' + esc(eoCurSt) + '</span>' : '') + '</span></div>' : '')
         + '<div class="xkv-row"><span class="xkv-k">Exception Order ID</span><span class="xkv-v">' + esc(eo.eo_id) + '</span></div>'
         + (eo.ticket_id ? '<div class="xkv-row"><span class="xkv-k">Ticket ID</span><span class="xkv-v"><span class="xbr-id" data-cp="' + esc(eo.ticket_id) + '" style="font-size:12px;">' + esc(eo.ticket_id) + ' ' + svgCopy + '</span></span></div>' : '')
         + '<div class="xkv-row"><span class="xkv-k">Mapeando Tipo de TN</span><span class="xkv-v">SPX TN</span></div>'
@@ -6594,7 +6611,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.70');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.71');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -6608,18 +6625,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.70');
+      subHtml = esc('Pesquisa de Pacotes • v6.71');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.70');
+      subHtml = esc('Single Inbound & Resolve • v6.71');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.70');
+        : esc('Separação & Bipagem • v6.71');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.70');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.71');
     }
 
     var h = '';
@@ -6721,7 +6738,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.70</span>'
+      + '<span>SPX Mobile v6.71</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
