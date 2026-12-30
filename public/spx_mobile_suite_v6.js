@@ -479,6 +479,18 @@
     + '.geah-tkt{background:#FFF7ED;color:#C2410C;border:1px solid #FED7AA;}'
     + '.geah-ok{background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;}'
     + '.geah-er{background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA;}'
+    + '.xeah-r{padding:10px 0;border-bottom:1px solid #EAECEF;}.xeah-r:last-child{border-bottom:0;padding-bottom:2px;}'
+    + '.xeah-r.is-act{border-left:3px solid #D97706;padding-left:10px;margin-left:-2px;}'
+    + '.xeah-r.is-q{border-left:3px solid #CBD5E1;padding-left:10px;margin-left:-2px;}'
+    + '.xeah-r.is-dn .xeah-r-nm{color:#4B5563;font-weight:500;}'
+    + '.xeah-r-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}'
+    + '.xeah-r-nm{font-size:13px;font-weight:600;color:#111827;line-height:1.35;min-width:0;flex:1;word-break:break-word;}'
+    + '.xeah-r-sub{font-size:12px;color:#6B7280;margin-top:4px;line-height:1.4;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;}'
+    + '.xeah-r-act{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;}'
+    + '.xeah-can{min-height:34px;padding:5px 10px;background:#FFF2F0;border:1px solid #FFCCC7;color:#CF1322;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}'
+    + '.xeah-can:active{background:#FFE4E0;}'
+    + '.xeah-done-lbl{color:#6B7280;font-size:11.5px;font-weight:500;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;}'
+    + '.xeah-note{margin-top:6px;font-size:12px;line-height:1.4;}'
     + '.xmov-sec{margin-top:10px;padding-top:10px;border-top:1px solid #EAECEF;}'
     + '.xdot{width:7px;height:7px;border-radius:50'+P+';background:#858C97;flex-shrink:0;display:inline-block;}.xdot.tok{background:#0F7B45;}.xdot.tpr{background:#1D6FE2;}.xdot.twn{background:#B45309;}.xdot.ter{background:#D92D20;}.xdot.tor{background:#E03E23;}.xdot.tvt{background:#6D28D9;}'
     + '.xmov-ttl{font-size:13.5px;font-weight:600;color:#111827;line-height:1.3;}'
@@ -3497,7 +3509,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.63</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.64</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5084,16 +5096,138 @@
     }).catch(function () {}).finally(function () { if (onDone) onDone(); });
   }
 
-  function isEahWaitingTicket(eo) {
-    if (!eo) return false;
-    var rid = eo.reason && String(eo.reason.reason_id || '');
-    return rid === 'ER20' || eo.fua_id === 14 || eo.follow_up_type === 8;
+  function isEahWaitingTicket(item) {
+    if (!item) return false;
+    var rid = String((item.reason && item.reason.reason_id) || item.reason_id || '');
+    var fuaId = item.follow_up_id != null ? item.follow_up_id : item.fua_id;
+    return rid === 'ER20' || fuaId === 14 || item.follow_up_type === 8;
   }
 
-  function isEahTicketAction(eo) {
-    if (!eo || isEahWaitingTicket(eo)) return false;
-    var fn = String(eo.follow_up_function || '').toLowerCase();
-    return fn === 'submit ticket' || eo.follow_up_type === 5 || eo.follow_up_type === 6 || eo.fua_id === 11 || eo.fua_id === 12;
+  function isEahTicketAction(item) {
+    if (!item || isEahWaitingTicket(item)) return false;
+    var fn = String(item.follow_up_function || '').toLowerCase();
+    var fuaId = item.follow_up_id != null ? item.follow_up_id : item.fua_id;
+    return fn === 'submit ticket' || item.follow_up_type === 5 || item.follow_up_type === 6 || fuaId === 11 || fuaId === 12;
+  }
+
+  function normalizeEahReason(raw, eo) {
+    var x = raw || {};
+    var rid = String(x.reason_id != null ? x.reason_id : '');
+    var desc = String(x.reason_desc || '');
+    var local = String(x.local_lang || desc || '');
+    var st = x.reason_status != null ? Number(x.reason_status) : (x.is_done ? 2 : 1);
+    var isRejected = st === 5;
+    var isCancelled = !!x.is_cancelled;
+    var isDone = st === 2 || st === 5 || !!x.is_done;
+    var fuaId = x.follow_up_id != null ? Number(x.follow_up_id) : (x.fua_id != null ? Number(x.fua_id) : 0);
+    var fuaFn = x.follow_up_function != null ? String(x.follow_up_function) : '';
+    var fuaAct = x.follow_up_action != null ? String(x.follow_up_action) : '';
+    if (!fuaAct && fuaFn) fuaAct = fuaFn;
+    var fuaType = x.follow_up_type != null ? Number(x.follow_up_type) : (fuaId === 11 ? 5 : 0);
+    var canCancel = x.can_cancel === false
+      ? false
+      : (x.can_cancel === true
+        ? (!!rid && (!eo || eo.cancel_enable !== false))
+        : (!isDone && !isCancelled && !!rid && (!eo || eo.cancel_enable !== false)));
+    return {
+      reason_id: rid,
+      reason_desc: desc,
+      local_lang: local,
+      reason_status: st,
+      is_done: isDone,
+      is_rejected: isRejected,
+      is_cancelled: isCancelled,
+      follow_up_id: isNaN(fuaId) ? 0 : fuaId,
+      follow_up_action: fuaAct,
+      follow_up_function: fuaFn,
+      follow_up_type: isNaN(fuaType) ? 0 : fuaType,
+      can_action_fua: x.can_action_fua !== false,
+      can_cancel: canCancel,
+      restriction: x.fua_restriction_message || x.restriction || '',
+      guide_line: x.guide_line || '',
+      case_ticket_id: x.case_ticket_id || ''
+    };
+  }
+
+  function eahReasonCanExec(r, isActive) {
+    return !!(r && isActive && !r.is_done && !r.is_cancelled && !isEahWaitingTicket(r) && String(r.follow_up_function || '').trim() && r.can_action_fua !== false && r.reason_id);
+  }
+
+  function buildEahEoState(eo, cleanBr, fallbackReason, lastReq, lastNotice) {
+    var src = eo || {};
+    var rawList = Array.isArray(src.reason_list)
+      ? src.reason_list.filter(function (x) { return !!x && (x.reason_id || x.reason_desc || x.local_lang); })
+      : [];
+    var reasons = rawList.map(function (x) { return normalizeEahReason(x, src); });
+    if (!reasons.length && fallbackReason) {
+      reasons = [normalizeEahReason(fallbackReason, src)];
+    }
+    if (!reasons.length && (src.ticket_id || src.banner_info)) {
+      reasons = [normalizeEahReason({
+        reason_id: '',
+        reason_desc: src.banner_info || 'Tratativa pendente',
+        local_lang: src.banner_info || 'Tratativa pendente',
+        reason_status: 1,
+        follow_up_id: 0,
+        follow_up_action: src.ticket_id ? 'Aguardando Ticket' : 'Offline Resolve',
+        follow_up_function: src.ticket_id ? '' : 'Offline Resolve',
+        follow_up_type: 0,
+        can_action_fua: !src.ticket_id,
+        can_cancel: false
+      }, src)];
+    }
+    var firstPendingIdx = -1;
+    var pendingCount = 0;
+    var doneCount = 0;
+    for (var i = 0; i < reasons.length; i++) {
+      if (reasons[i].is_done || reasons[i].is_cancelled) {
+        doneCount++;
+      } else {
+        if (firstPendingIdx < 0) firstPendingIdx = i;
+        pendingCount++;
+      }
+    }
+    var activeReason = firstPendingIdx >= 0 ? reasons[firstPendingIdx] : (reasons.length ? reasons[reasons.length - 1] : null);
+    var eoStatus = src.eo_status != null ? Number(src.eo_status) : 0;
+    var allDone = eoStatus === 3 || eoStatus === 6 || (reasons.length > 0 && pendingCount === 0);
+    var hasActionablePending = firstPendingIdx >= 0 && eahReasonCanExec(reasons[firstPendingIdx], true);
+    var stStr = src.eo_status_str || (eoStatus === 3 ? 'Cancelled' : (eoStatus === 6 ? 'Resolved' : (allDone ? 'Resolved' : 'Pending Resolved')));
+    var stTone = eoStatus === 3 ? 'er' : (allDone ? 'ok' : 'wn');
+    return {
+      isRealPending: !allDone,
+      isRealDone: allDone,
+      eo_id: src.eo_id || '-',
+      shipment_id: cleanBr || src.shipment_id || '',
+      eo_status: eoStatus,
+      reasons: reasons,
+      activeReason: activeReason,
+      reason: activeReason ? {
+        reason_id: activeReason.reason_id,
+        reason_desc: activeReason.reason_desc,
+        local_lang: activeReason.local_lang
+      } : { reason_id: '', reason_desc: '', local_lang: '' },
+      pending_list: reasons.filter(function (x) { return !x.is_done && !x.is_cancelled; }),
+      firstPendingIdx: firstPendingIdx,
+      pendingCount: pendingCount,
+      doneCount: doneCount,
+      hasActionablePending: hasActionablePending,
+      add_reason_enable: !!src.add_reason_enable && !allDone,
+      cancel_enable: src.cancel_enable !== false,
+      follow_up_action: activeReason ? activeReason.follow_up_action : '',
+      follow_up_function: activeReason ? activeReason.follow_up_function : '',
+      follow_up_type: activeReason ? activeReason.follow_up_type : 0,
+      fua_id: activeReason ? activeReason.follow_up_id : 0,
+      can_action_fua: hasActionablePending,
+      can_cancel: activeReason ? activeReason.can_cancel : false,
+      restriction: activeReason ? activeReason.restriction : '',
+      guide_line: activeReason ? activeReason.guide_line : '',
+      ticket_id: (activeReason && activeReason.case_ticket_id) || src.ticket_id || '',
+      status_str: stStr,
+      status_tone: stTone,
+      created_time: src.create_time || src.eha_inbound_time || 0,
+      last_req: lastReq || null,
+      lastNotice: lastNotice || null
+    };
   }
 
   function clearEahTicketDraft() {
@@ -5232,7 +5366,9 @@
   }
 
   function needsEahLeaveConfirm() {
-    return S.mod === 'eah' && S.eahStep === 'resolve' && !!S.eahEo && !S.eahEo.isRealDone;
+    if (S.mod !== 'eah' || S.eahStep !== 'resolve' || !S.eahEo || S.eahEo.isRealDone) return false;
+    var hasDraft = (S.eahFiles && S.eahFiles.length > 0) || !!String(S.eahComment || '').trim() || S.eahUploadCount > 0;
+    return hasDraft || !!S.eahEo.hasActionablePending;
   }
 
   function confirmLeaveEah(onConfirm, nextLabel) {
@@ -5312,18 +5448,21 @@
     document.body.appendChild(m);
   }
 
-  function openEahCancelConfirm() {
+  function openEahCancelConfirm(ridx) {
     var old = document.getElementById('sxeah-cancel-modal');
     if (old && old.parentNode) old.parentNode.removeChild(old);
     var eo = S.eahEo || {};
-    var r = eo.reason || {};
+    var idx = (typeof ridx === 'number' && !isNaN(ridx) && eo.reasons && eo.reasons[ridx]) ? ridx : eo.firstPendingIdx;
+    var r = (idx >= 0 && eo.reasons && eo.reasons[idx]) ? eo.reasons[idx] : (eo.reason || {});
     var m = document.createElement('div');
     m.id = 'sxeah-cancel-modal';
     m.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
     var card = document.createElement('div');
     card.style.cssText = 'width:100%;max-width:340px;background:#FFFFFF;border-radius:12px;padding:18px 16px 14px;box-shadow:0 16px 40px rgba(0,0,0,.22);';
     card.innerHTML = '<div style="font-size:16px;font-weight:700;color:#111827;margin-bottom:6px;">Cancelar ER?</div>'
-      + '<div style="font-size:13px;color:#4B5563;line-height:1.45;margin-bottom:14px;">Tem certeza que deseja cancelar a tratativa <b>' + esc(r.local_lang || r.reason_desc || '') + '</b> do pacote <b>' + esc(eo.shipment_id || '') + '</b>?</div>'
+      + '<div style="font-size:13px;color:#4B5563;line-height:1.45;margin-bottom:14px;">Tem certeza que deseja cancelar a tratativa <b>' + esc(r.local_lang || r.reason_desc || '') + '</b>' + (r.reason_id ? ' (ID ' + esc(r.reason_id) + ')' : '') + ' do pacote <b>' + esc(eo.shipment_id || '') + '</b>?'
+      + (eo.pendingCount > 1 ? '<div style="margin-top:6px;font-size:12px;color:#6B7280;">Os demais motivos deste EO permanecerão ativos.</div>' : '')
+      + '</div>'
       + '<div style="display:flex;gap:8px;">'
       + '<button type="button" id="sxeah-cm-no" style="flex:1;min-height:40px;border:1px solid #D1D5DB;background:#FFFFFF;color:#374151;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">Voltar</button>'
       + '<button type="button" id="sxeah-cm-yes" style="flex:1;min-height:40px;border:0;background:#CF1322;color:#FFFFFF;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">Sim, cancelar ER</button>'
@@ -5335,7 +5474,142 @@
     var btnNo = card.querySelector('#sxeah-cm-no');
     var btnYes = card.querySelector('#sxeah-cm-yes');
     if (btnNo) btnNo.onclick = closeFn;
-    if (btnYes) btnYes.onclick = function () { closeFn(); actEah('cancel'); };
+    if (btnYes) btnYes.onclick = function () { closeFn(); actEah('cancel', idx >= 0 ? idx : undefined); };
+  }
+
+  function addEahReason(rid) {
+    if (!S.eahEo || S.eahBusy || !rid) return;
+    var eo = S.eahEo;
+    var prevActiveId = eo.activeReason ? String(eo.activeReason.reason_id || '') : '';
+    var cat = null;
+    for (var i = 0; i < EAH_REASONS.length; i++) {
+      if (String(EAH_REASONS[i].reason_id) === String(rid)) { cat = EAH_REASONS[i]; break; }
+    }
+    var rLabel = (cat && (cat.local_lang || cat.reason_desc)) || ('ID ' + rid);
+    var reqBody = { shipment_id: eo.shipment_id, reason_ids: [String(rid)], confirm: true };
+    var reqMeta = { method: 'POST', url: '/api/in-station/admin/common_site/eha/add_reason', body: reqBody };
+    S.eahBusy = true; S.er = ''; draw();
+    api('/api/in-station/admin/common_site/eha/add_reason', { method: 'POST', body: reqBody }).then(function (d) {
+      var neo = (d && d.eo_info) || null;
+      if (neo && (neo.eo_id || (Array.isArray(neo.reason_list) && neo.reason_list.length))) {
+        return neo;
+      }
+      return api('/api/in-station/admin/common_site/eha/query_latest_eo?shipment_id=' + encodeURIComponent(eo.shipment_id)).then(function (lr) {
+        return (lr && lr.eo_info) || neo || {};
+      }).catch(function () { return neo || {}; });
+    }).then(function (neo) {
+      var notice = { tone: 'ok', text: 'Motivo adicionado: ' + rLabel };
+      var nextEo = buildEahEoState(neo, eo.shipment_id, cat || { reason_id: String(rid), reason_desc: rLabel, local_lang: rLabel }, reqMeta, notice);
+      var nextActiveId = nextEo.activeReason ? String(nextEo.activeReason.reason_id || '') : '';
+      if (prevActiveId !== nextActiveId) clearEahTicketDraft();
+      S.eahEo = nextEo;
+      S.eahLog.unshift({
+        ts: nowS(),
+        br: eo.shipment_id,
+        eo_id: S.eahEo.eo_id,
+        reason: rLabel,
+        op: 'Add reason',
+        status: S.eahEo.status_str,
+        tone: 'wn'
+      });
+      if (S.eahEo.activeReason && isEahTicketAction(S.eahEo.activeReason) && S.eahEo.ticket_id) {
+        loadEahRespondInfo(S.eahEo.ticket_id);
+      }
+      S.eahStep = S.eahEo.isRealDone ? 'done' : 'resolve';
+      S.sync = nowS();
+      triggerNativeHaptic('eah_inbound');
+      toast('Motivo adicionado ao EO!');
+      loadEahHistory();
+    }).catch(function (e) {
+      S.er = e.message;
+      toast('Erro ao adicionar motivo: ' + e.message);
+    }).finally(function () { S.eahBusy = false; draw(); });
+  }
+
+  function openEahAddReasonModal() {
+    if (!S.eahEo || S.eahBusy) return;
+    var old = document.getElementById('sxeah-add-modal');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var eo = S.eahEo || {};
+    var pendingIds = {};
+    (eo.reasons || []).forEach(function (x) {
+      if (x && x.reason_id && !x.is_done && !x.is_cancelled) pendingIds[String(x.reason_id)] = true;
+    });
+    var selRid = '';
+    var query = '';
+    var m = document.createElement('div');
+    m.id = 'sxeah-add-modal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+    var card = document.createElement('div');
+    card.style.cssText = 'width:100%;max-width:360px;max-height:82vh;background:#FFFFFF;border-radius:12px;padding:16px 16px 14px;box-shadow:0 16px 40px rgba(0,0,0,.22);display:flex;flex-direction:column;';
+    card.innerHTML = '<div style="font-size:16px;font-weight:700;color:#111827;margin-bottom:4px;">Adicionar motivo</div>'
+      + '<div style="font-size:12px;color:#6B7280;margin-bottom:10px;">EO <b>' + esc(eo.eo_id || '-') + '</b> &bull; ' + esc(eo.shipment_id || '') + '</div>'
+      + '<input type="text" id="sxeah-add-q" placeholder="Buscar motivo (ex: 26, 53, 55, 113)..." style="width:100%;padding:8px 10px;min-height:38px;border:1px solid #DCDFE6;border-radius:6px;font-size:15px;outline:none;margin-bottom:8px;box-sizing:border-box;">'
+      + '<div id="sxeah-add-list" style="flex:1;overflow-y:auto;max-height:46vh;border:1px solid #EAECEF;border-radius:6px;margin-bottom:12px;"></div>'
+      + '<div style="display:flex;gap:8px;">'
+      + '<button type="button" id="sxeah-am-no" style="flex:1;min-height:40px;border:1px solid #D1D5DB;background:#FFFFFF;color:#374151;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">Voltar</button>'
+      + '<button type="button" id="sxeah-am-yes" disabled style="flex:1;min-height:40px;border:0;background:#E03E23;color:#FFFFFF;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;opacity:.45;">Adicionar</button>'
+      + '</div>';
+    m.appendChild(card);
+    var closeFn = function () { if (m.parentNode) m.parentNode.removeChild(m); };
+    m.onclick = function (ev) { if (ev.target === m) closeFn(); };
+    document.body.appendChild(m);
+
+    var qEl = card.querySelector('#sxeah-add-q');
+    var listEl = card.querySelector('#sxeah-add-list');
+    var btnNo = card.querySelector('#sxeah-am-no');
+    var btnYes = card.querySelector('#sxeah-am-yes');
+
+    var syncBtn = function () {
+      if (!btnYes) return;
+      btnYes.disabled = !selRid;
+      btnYes.style.opacity = selRid ? '1' : '.45';
+    };
+
+    var renderList = function () {
+      var q = String(query || '').trim().toLowerCase();
+      var items = EAH_REASONS.filter(function (r) {
+        if (!q) return true;
+        return (String(r.reason_id) + ' ' + String(r.local_lang || r.reason_desc)).toLowerCase().indexOf(q) >= 0;
+      });
+      if (!items.length) {
+        listEl.innerHTML = '<div style="text-align:center;padding:16px;font-size:12.5px;color:#8C8C8C;">Nenhum motivo encontrado.</div>';
+        return;
+      }
+      var html = '';
+      items.forEach(function (r) {
+        var rid = String(r.reason_id);
+        var isSel = selRid === rid;
+        var inEo = !!pendingIds[rid];
+        html += '<div class="xrad-row ' + (isSel ? 'on' : '') + '" data-add-rid="' + esc(rid) + '" style="padding:10px 10px;border-bottom:1px solid #EAECEF;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;background:' + (isSel ? '#FFF5F2' : '#FFFFFF') + ';">'
+          + '<div style="flex:1;min-width:0;font-size:13px;color:#111827;line-height:1.35;">'
+          + '<b style="color:#E03E23;margin-right:5px;">' + esc(rid) + '</b>'
+          + '<span>' + esc(r.local_lang || r.reason_desc) + '</span>'
+          + (inEo ? '<span style="margin-left:6px;font-size:10.5px;font-weight:600;color:#B45309;background:#FFFBEB;padding:1px 5px;border-radius:4px;">Pendente no EO</span>' : '')
+          + '</div>'
+          + '<div class="xrad" style="width:17px;height:17px;border-radius:99px;border:1.5px solid ' + (isSel ? '#E03E23' : '#C4C9D4') + ';flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#FFFFFF;">'
+          + (isSel ? '<span style="width:8px;height:8px;border-radius:99px;background:#E03E23;display:block;"></span>' : '')
+          + '</div></div>';
+      });
+      listEl.innerHTML = html;
+      listEl.querySelectorAll('[data-add-rid]').forEach(function (row) {
+        row.onclick = function () {
+          selRid = row.getAttribute('data-add-rid');
+          syncBtn();
+          renderList();
+        };
+      });
+    };
+
+    renderList();
+    if (qEl) qEl.oninput = function (ev) { query = ev.target.value; renderList(); };
+    if (btnNo) btnNo.onclick = closeFn;
+    if (btnYes) btnYes.onclick = function () {
+      if (!selRid) return;
+      var chosen = selRid;
+      closeFn();
+      addEahReason(chosen);
+    };
   }
 
   function makeEahUniqueName(rawName, idx, isJpeg) {
@@ -5595,48 +5869,12 @@
       S.sync = nowS();
 
       var eo = latestRes && latestRes.eo_info;
-      var pendingList = (eo && eo.reason_list || []).filter(function (x) { return x.reason_status !== 2; });
+      var pendingList = (eo && eo.reason_list || []).filter(function (x) { return x.reason_status !== 2 && x.reason_status !== 5; });
       var isPendingEo = !!(eo && eo.eo_status !== 3 && eo.eo_status !== 6 && (pendingList.length > 0 || eo.ticket_id));
 
       if (isPendingEo) {
-        var er = pendingList[0] || {
-          reason_id: '',
-          reason_desc: eo.banner_info || 'Tratativa pendente',
-          local_lang: eo.banner_info || 'Tratativa pendente',
-          follow_up_id: 0,
-          follow_up_action: eo.ticket_id ? 'Aguardando Ticket' : 'Offline Resolve',
-          follow_up_function: '',
-          follow_up_type: 0,
-          can_action_fua: !eo.ticket_id,
-          can_cancel: !!eo.cancel_enable
-        };
-        S.eahEo = {
-          isRealPending: true,
-          eo_id: eo.eo_id,
-          shipment_id: clean,
-          reason: {
-            reason_id: String(er.reason_id || ''),
-            reason_desc: er.reason_desc || '',
-            local_lang: er.local_lang || er.reason_desc || ''
-          },
-          pending_list: pendingList,
-          follow_up_action: er.follow_up_action || er.follow_up_function || 'Offline Resolve',
-          follow_up_function: er.follow_up_function || '',
-          follow_up_type: er.follow_up_type || 0,
-          fua_id: er.follow_up_id != null ? er.follow_up_id : 0,
-          can_action_fua: er.can_action_fua !== false && !!er.reason_id,
-          can_cancel: er.can_cancel !== false && eo.cancel_enable !== false && !!er.reason_id,
-          restriction: er.fua_restriction_message || '',
-          guide_line: er.guide_line || '',
-          ticket_id: er.case_ticket_id || eo.ticket_id || '',
-          status_str: eo.eo_status_str || 'Pending Resolved',
-          status_tone: 'wn',
-          created_time: eo.create_time || eo.eha_inbound_time || 0,
-          last_req: null
-        };
-        if (isEahWaitingTicket(S.eahEo)) {
-          S.eahEo.can_action_fua = false;
-        } else if (isEahTicketAction(S.eahEo) && S.eahEo.ticket_id) {
+        S.eahEo = buildEahEoState(eo, clean, null, null, null);
+        if (S.eahEo.activeReason && isEahTicketAction(S.eahEo.activeReason) && S.eahEo.ticket_id) {
           loadEahRespondInfo(S.eahEo.ticket_id);
         }
         S.eahStep = 'resolve';
@@ -5656,30 +5894,30 @@
           for (var j = 0; j < EAH_REASONS.length; j++) {
             if (String(EAH_REASONS[j].reason_id) === String(hr.reason_id)) { hrMatch = EAH_REASONS[j]; break; }
           }
-          S.eahEo = {
-            isRealPending: true,
+          S.eahEo = buildEahEoState({
             eo_id: histMatch.exception_order_id || '-',
             shipment_id: clean,
-            reason: {
+            eo_status: histMatch.exception_order_status || 5,
+            eo_status_str: histMatch.exception_order_status_string || 'Pending Resolved',
+            create_time: histMatch.operator_time || histMatch.ctime || 0,
+            add_reason_enable: false,
+            cancel_enable: true,
+            reason_list: [{
               reason_id: String(hr.reason_id || ''),
               reason_desc: hr.reason_desc || '',
-              local_lang: hr.local_lang || hr.reason_desc || ''
-            },
-            pending_list: [],
-            follow_up_action: (hrMatch && hrMatch.follow_up_action) || 'Offline Resolve',
-            follow_up_function: (hrMatch && hrMatch.follow_up_function) || '',
-            follow_up_type: (hrMatch && hrMatch.follow_up_id === 11) ? 5 : 0,
-            fua_id: (hrMatch && hrMatch.follow_up_id != null) ? hrMatch.follow_up_id : 0,
-            can_action_fua: true,
-            can_cancel: true,
-            restriction: '',
-            guide_line: '',
-            ticket_id: '',
-            status_str: histMatch.exception_order_status_string || 'Pending Resolved',
-            status_tone: 'wn',
-            created_time: histMatch.operator_time || histMatch.ctime || 0,
-            last_req: null
-          };
+              local_lang: hr.local_lang || hr.reason_desc || '',
+              reason_status: 1,
+              follow_up_id: (hrMatch && hrMatch.follow_up_id != null) ? hrMatch.follow_up_id : 0,
+              follow_up_action: (hrMatch && hrMatch.follow_up_action) || 'Offline Resolve',
+              follow_up_function: (hrMatch && hrMatch.follow_up_function) || 'Offline Resolve',
+              follow_up_type: (hrMatch && hrMatch.follow_up_id === 11) ? 5 : 0,
+              can_action_fua: true,
+              can_cancel: true
+            }]
+          }, clean, null, null, null);
+          if (S.eahEo.activeReason && isEahTicketAction(S.eahEo.activeReason) && S.eahEo.ticket_id) {
+            loadEahRespondInfo(S.eahEo.ticket_id);
+          }
           S.eahStep = 'resolve';
           toast('Pendencia em aberto encontrada no historico');
           return;
@@ -5701,40 +5939,17 @@
     S.eahBusy = true; S.er = ''; draw();
     api('/api/in-station/admin/common_site/eha/inbound', { method: 'POST', body: reqBody }).then(function (d) {
       var eo = (d && d.eo_info) || {};
-      var er = (eo.reason_list && eo.reason_list[0]) || r;
-      S.eahEo = {
-        isRealPending: true,
-        isRealDone: false,
-        eo_id: eo.eo_id || '-',
-        shipment_id: S.eahBr,
-        reason: {
-          reason_id: String(er.reason_id || r.reason_id),
-          reason_desc: er.reason_desc || r.reason_desc,
-          local_lang: er.local_lang || er.reason_desc || r.local_lang
-        },
-        pending_list: eo.reason_list || [],
-        follow_up_action: er.follow_up_action || er.follow_up_function || r.follow_up_action || 'Offline Resolve',
-        follow_up_function: er.follow_up_function || r.follow_up_function || '',
-        follow_up_type: er.follow_up_type || (r.follow_up_id === 11 ? 5 : 0),
-        fua_id: er.follow_up_id != null ? er.follow_up_id : (r.follow_up_id != null ? r.follow_up_id : 0),
-        can_action_fua: er.can_action_fua !== false,
-        can_cancel: er.can_cancel !== false && eo.cancel_enable !== false,
-        restriction: er.fua_restriction_message || '',
-        guide_line: er.guide_line || '',
-        ticket_id: er.case_ticket_id || eo.ticket_id || '',
-        status_str: eo.eo_status_str || 'Pending Resolved',
-        status_tone: 'wn',
-        created_time: eo.create_time || eo.eha_inbound_time || Math.floor(Date.now() / 1000),
-        last_req: { method: 'POST', url: '/api/in-station/admin/common_site/eha/inbound', body: reqBody }
-      };
-      if (isEahTicketAction(S.eahEo) && S.eahEo.ticket_id) {
+      var reqMeta = { method: 'POST', url: '/api/in-station/admin/common_site/eha/inbound', body: reqBody };
+      S.eahEo = buildEahEoState(eo, S.eahBr, r, reqMeta, null);
+      var needTkt = !!(S.eahEo.activeReason && isEahTicketAction(S.eahEo.activeReason));
+      if (needTkt && S.eahEo.ticket_id) {
         loadEahRespondInfo(S.eahEo.ticket_id);
       }
       S.eahLog.unshift({
         ts: nowS(),
         br: S.eahBr,
         eo_id: S.eahEo.eo_id,
-        reason: S.eahEo.reason.local_lang,
+        reason: r.local_lang || r.reason_desc,
         op: 'Inbound',
         status: S.eahEo.status_str,
         tone: 'wn'
@@ -5742,7 +5957,7 @@
       S.eahStep = 'resolve';
       S.sync = nowS();
       triggerNativeHaptic('eah_inbound');
-      toast(isEahTicketAction(S.eahEo) ? 'Motivo registrado! Anexe as fotos e envie o ticket.' : 'Inbound EHA registrado!');
+      toast(needTkt ? 'Motivo registrado! Anexe as fotos e envie o ticket.' : 'Inbound EHA registrado!');
       loadEahHistory();
     }).catch(function (e) {
       S.er = e.message;
@@ -5750,14 +5965,17 @@
     }).finally(function () { S.eahBusy = false; draw(); });
   }
 
-  function actEah(action) {
+  function actEah(action, ridx) {
     if (!S.eahEo || S.eahBusy) return;
     var eo = S.eahEo;
-    var r = eo.reason;
+    var idx = (typeof ridx === 'number' && !isNaN(ridx) && eo.reasons && eo.reasons[ridx]) ? ridx : eo.firstPendingIdx;
+    var r = (idx >= 0 && eo.reasons && eo.reasons[idx]) ? eo.reasons[idx] : eo.reason;
+    if (!r || !r.reason_id) return;
+    var rLabel = r.local_lang || r.reason_desc || ('ID ' + r.reason_id);
     if (action === 'resolve') {
-      var isTicket = isEahTicketAction(eo);
-      var actLabel = isTicket ? 'Submit Ticket' : (eo.follow_up_action || 'Offline Resolve');
-      var fuaId = eo.fua_id != null ? eo.fua_id : 0;
+      var isTicket = isEahTicketAction(r);
+      var actLabel = isTicket ? 'Submit Ticket' : (r.follow_up_function || r.follow_up_action || 'Offline Resolve');
+      var fuaId = r.follow_up_id != null ? r.follow_up_id : 0;
       var resBody;
       var cmt = String(S.eahComment || '').trim();
       var readyFiles = (S.eahFiles || []).filter(function (f) { return f && f.url && f.status !== 'uploading' && f.status !== 'error'; });
@@ -5777,34 +5995,66 @@
         resBody = { shipment_id: eo.shipment_id, reason_id: String(r.reason_id), fua_id: fuaId };
       }
       var filesCount = readyFiles.length;
+      var resMeta = { method: 'POST', url: '/api/in-station/admin/common_site/eha/resolve_reason', body: resBody };
       S.eahBusy = true; S.er = ''; draw();
       api('/api/in-station/admin/common_site/eha/resolve_reason', { method: 'POST', body: resBody }).then(function (d) {
         var neo = (d && d.eo_info) || {};
-        eo.eo_id = neo.eo_id || eo.eo_id;
-        eo.ticket_id = neo.ticket_id || eo.ticket_id;
-        eo.status_str = isTicket ? (neo.banner_info || 'Ticket Submitted') : (neo.eo_status_str || 'Resolved');
-        eo.status_tone = 'ok';
-        eo.isRealDone = true;
-        if (isTicket) {
-          eo.isTicketSubmitted = true;
-          eo.submitted_comment = cmt;
-          eo.submitted_files = filesCount;
-          clearEahTicketDraft();
+        var tktId = neo.ticket_id || r.case_ticket_id || eo.ticket_id || '';
+        var logSt = isTicket ? (neo.banner_info || 'Ticket Submitted') : (neo.eo_status_str || 'Resolved');
+        if (isTicket) clearEahTicketDraft();
+        var notice = {
+          tone: 'ok',
+          text: isTicket
+            ? ('Ticket enviado' + (tktId ? ' (' + tktId + ')' : '') + ' • ' + rLabel)
+            : (actLabel + ' concluído • ' + rLabel)
+        };
+        var nextEo;
+        if (neo.eo_id || (Array.isArray(neo.reason_list) && neo.reason_list.length)) {
+          nextEo = buildEahEoState(neo, eo.shipment_id, null, resMeta, notice);
+        } else {
+          var cloned = (eo.reasons || []).map(function (x, i) {
+            return i === idx
+              ? Object.assign({}, x, { reason_status: 2, is_done: true, can_cancel: false })
+              : Object.assign({}, x);
+          });
+          nextEo = buildEahEoState({
+            eo_id: eo.eo_id,
+            shipment_id: eo.shipment_id,
+            eo_status: neo.eo_status != null ? neo.eo_status : eo.eo_status,
+            eo_status_str: logSt,
+            ticket_id: tktId,
+            create_time: eo.created_time,
+            add_reason_enable: eo.add_reason_enable,
+            cancel_enable: eo.cancel_enable,
+            reason_list: cloned
+          }, eo.shipment_id, null, resMeta, notice);
         }
-        eo.last_req = { method: 'POST', url: '/api/in-station/admin/common_site/eha/resolve_reason', body: resBody };
+        if (isTicket) {
+          nextEo.isTicketSubmitted = true;
+          nextEo.submitted_comment = cmt;
+          nextEo.submitted_files = filesCount;
+        }
+        S.eahEo = nextEo;
         S.eahLog.unshift({
           ts: nowS(),
           br: eo.shipment_id,
-          eo_id: eo.eo_id,
-          reason: r.local_lang || r.reason_desc,
-          op: actLabel + (isTicket && eo.ticket_id ? ' (' + eo.ticket_id + ')' : ''),
-          status: eo.status_str,
+          eo_id: S.eahEo.eo_id,
+          reason: rLabel,
+          op: actLabel + (isTicket && tktId ? ' (' + tktId + ')' : ''),
+          status: logSt,
           tone: 'ok'
         });
-        S.eahStep = 'done';
+        if (S.eahEo.isRealDone) {
+          S.eahStep = 'done';
+        } else {
+          S.eahStep = 'resolve';
+          if (S.eahEo.activeReason && isEahTicketAction(S.eahEo.activeReason) && S.eahEo.ticket_id) {
+            loadEahRespondInfo(S.eahEo.ticket_id);
+          }
+        }
         S.sync = nowS();
         triggerNativeHaptic('eah_resolve');
-        toast(isTicket ? ('Ticket enviado! ' + (eo.ticket_id || '')) : (actLabel + ' concluído!'));
+        toast(isTicket ? ('Ticket enviado! ' + tktId) : (actLabel + ' concluído!'));
         loadEahHistory();
       }).catch(function (e) {
         S.er = e.message;
@@ -5812,25 +6062,63 @@
       }).finally(function () { S.eahBusy = false; draw(); });
     } else if (action === 'cancel') {
       var canBody = { shipment_id: eo.shipment_id, reason_id: String(r.reason_id), reason_desc: r.reason_desc, local_lang: r.local_lang };
+      var canMeta = { method: 'POST', url: '/api/in-station/admin/common_site/eha/cancel_eo_reason', body: canBody };
+      var wasActive = idx === eo.firstPendingIdx;
+      var prevActiveId = eo.activeReason ? String(eo.activeReason.reason_id || '') : '';
       S.eahBusy = true; S.er = ''; draw();
       api('/api/in-station/admin/common_site/eha/cancel_eo_reason', { method: 'POST', body: canBody }).then(function (d) {
         var neo = (d && d.eo_info) || {};
-        eo.eo_id = neo.eo_id || eo.eo_id;
-        eo.status_str = neo.eo_status_str || 'Cancelled';
-        eo.status_tone = 'er';
-        eo.isRealDone = true;
-        clearEahTicketDraft();
-        eo.last_req = { method: 'POST', url: '/api/in-station/admin/common_site/eha/cancel_eo_reason', body: canBody };
+        var hasRemaining = !!(neo.eo_status !== 3 && Array.isArray(neo.reason_list) && neo.reason_list.length);
+        if (wasActive || !hasRemaining) clearEahTicketDraft();
+        var logSt = neo.eo_status_str || (hasRemaining ? eo.status_str : 'Cancelled');
         S.eahLog.unshift({
           ts: nowS(),
           br: eo.shipment_id,
-          eo_id: eo.eo_id,
-          reason: r.local_lang || r.reason_desc,
+          eo_id: neo.eo_id || eo.eo_id,
+          reason: rLabel,
           op: 'Cancel ER',
-          status: eo.status_str,
+          status: logSt,
           tone: 'er'
         });
-        S.eahStep = 'done';
+        if (!hasRemaining) {
+          S.eahEo = buildEahEoState({
+            eo_id: neo.eo_id || eo.eo_id,
+            shipment_id: eo.shipment_id,
+            eo_status: 3,
+            eo_status_str: neo.eo_status_str || 'Cancelled',
+            ticket_id: neo.ticket_id || eo.ticket_id || '',
+            create_time: neo.create_time || eo.created_time || 0,
+            add_reason_enable: false,
+            cancel_enable: false,
+            reason_list: [{
+              reason_id: r.reason_id,
+              reason_desc: r.reason_desc,
+              local_lang: r.local_lang,
+              reason_status: r.reason_status,
+              is_done: false,
+              is_cancelled: true,
+              follow_up_id: r.follow_up_id,
+              follow_up_action: r.follow_up_action,
+              follow_up_function: r.follow_up_function,
+              follow_up_type: r.follow_up_type,
+              can_action_fua: false,
+              can_cancel: false
+            }]
+          }, eo.shipment_id, null, canMeta, { tone: 'wn', text: 'Motivo cancelado: ' + rLabel });
+          S.eahStep = 'done';
+        } else {
+          S.eahEo = buildEahEoState(neo, eo.shipment_id, null, canMeta, { tone: 'wn', text: 'Motivo cancelado: ' + rLabel });
+          var nextActiveId = S.eahEo.activeReason ? String(S.eahEo.activeReason.reason_id || '') : '';
+          if (prevActiveId !== nextActiveId) clearEahTicketDraft();
+          if (S.eahEo.isRealDone) {
+            S.eahStep = 'done';
+          } else {
+            S.eahStep = 'resolve';
+            if (S.eahEo.activeReason && isEahTicketAction(S.eahEo.activeReason) && S.eahEo.ticket_id) {
+              loadEahRespondInfo(S.eahEo.ticket_id);
+            }
+          }
+        }
         S.sync = nowS();
         triggerNativeHaptic('eah_cancel');
         toast('Cancel ER concluído!');
@@ -5968,13 +6256,16 @@
       var eo = S.eahEo;
       var eoPkgSt = (S.eahBasic && S.eahBasic.order_status) || '';
       var eoPkgTn = eoPkgSt ? stTone(eoPkgSt) : 'nt';
-      var isTktAct = isEahTicketAction(eo);
-      var isWaitTkt = isEahWaitingTicket(eo);
-      var actLbl = isTktAct ? 'Submit Ticket' : (eo.follow_up_action || 'Offline Resolve');
+      var reasons = eo.reasons || [];
+      var showNum = reasons.length > 1;
+      var cntText = reasons.length > 1
+        ? (' (' + reasons.length + (eo.pendingCount > 0 ? (' · ' + eo.pendingCount + (eo.pendingCount === 1 ? ' pendente' : ' pendentes')) : '') + ')')
+        : '';
+
       h += '<div class="xc">'
         + '<div class="xrw" style="margin-bottom:8px;">'
         + '<span class="xbr-id" data-cp="' + esc(eo.shipment_id) + '" title="Toque para copiar BR">' + esc(eo.shipment_id) + ' ' + svgCopy + '</span>'
-        + '<span class="xg gwn">' + esc(eo.status_str) + '</span>'
+        + '<span class="xg g' + (eo.status_tone || 'wn') + '">' + esc(eo.status_str) + '</span>'
         + '</div>'
         + (eoPkgSt ? '<div class="xkv-row"><span class="xkv-k">Status do Pacote</span><span class="xkv-v"><span class="xg g' + eoPkgTn + '">' + esc(eoPkgSt) + '</span></span></div>' : '')
         + '<div class="xkv-row"><span class="xkv-k">Exception Order ID</span><span class="xkv-v">' + esc(eo.eo_id) + '</span></div>'
@@ -5984,54 +6275,129 @@
         + '</div>';
 
       h += '<div class="xc">'
-        + '<div class="xsec" style="margin-bottom:8px;">' + (isTktAct ? 'Enviar Ticket (Escalate to HQ)' : 'Lista de Motivos de Tratativa') + '</div>'
-        + '<div class="xrw" style="padding:7px 0;border-bottom:1px solid #F0F0F0;">'
-        + '<div style="font-size:13px;color:#222222;min-width:0;">Motivo: <b>' + esc(eo.reason.local_lang || eo.reason.reason_desc) + '</b>' + (eo.reason.reason_id ? ' (ID ' + esc(eo.reason.reason_id) + ')' : '') + '</div>'
-        + '<span style="color:#D46B08;font-weight:600;font-size:12px;flex-shrink:0;">Pendente</span>'
+        + '<div class="xrw" style="margin-bottom:6px;">'
+        + '<div style="display:flex;align-items:baseline;gap:5px;min-width:0;flex:1;flex-wrap:wrap;">'
+        + '<div class="xsec">Lista de Motivos de Tratativa</div>'
+        + (cntText ? '<span style="font-size:11.5px;color:#6B7280;font-weight:500;">' + esc(cntText) + '</span>' : '')
         + '</div>'
-        + '<div class="xkv-row"><span class="xkv-k">Ação em sequência</span><span class="xkv-v" style="color:#EE4D2D;">' + esc(eo.follow_up_action || actLbl) + '</span></div>'
-        + (eo.guide_line ? '<div class="xkv-row"><span class="xkv-k">Guideline</span><span class="xkv-v">' + esc(eo.guide_line) + '</span></div>' : '')
-        + (eo.restriction ? '<div class="xmt" style="color:#CF1322;font-weight:600;margin-top:8px;">Restrição: ' + esc(eo.restriction) + '</div>' : '')
-        + (eo.pending_list && eo.pending_list.length > 1 ? '<div class="xmt" style="color:#D46B08;font-weight:600;margin-top:6px;">+ ' + (eo.pending_list.length - 1) + ' outro(s) motivo(s) pendente(s) neste EO.</div>' : '');
+        + (eo.add_reason_enable && eo.pendingCount > 0 ? '<button type="button" class="xlink" id="sxeahadd" style="font-weight:600;flex-shrink:0;">+ Motivo</button>' : '')
+        + '</div>';
 
-      if (isTktAct && eo.can_action_fua !== false) {
-        var readyCount = (S.eahFiles || []).filter(function (f) { return f && f.url && f.status !== 'uploading' && f.status !== 'error'; }).length;
-        var canSub = eahCanSubmitTicket();
-        h += '<div style="margin-top:12px;padding-top:10px;border-top:1px solid #EAECEF;">'
-          + '<label id="sxeah-cmt-lbl" for="sxeahcmt" style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">' + (S.eahReqComment ? '<span style="color:#D92D20;">*</span> ' : '') + 'Comentário (Remark)</label>'
-          + '<textarea class="xin" id="sxeahcmt" rows="3" placeholder="Descreva a avaria (ex: LIQUIDO, embalagem rasgada, produto quebrado)..." style="margin:0 0 10px;width:100' + P + ';min-height:74px;font-size:16px;line-height:1.35;resize:vertical;font-family:inherit;">' + esc(S.eahComment || '') + '</textarea>'
-          + '<div id="sxeah-fmeta" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">'
-          + '<span style="font-size:12px;font-weight:600;color:#374151;">' + (S.eahReqAttach ? '<span style="color:#D92D20;">*</span> ' : '') + 'Fotos / Anexos (' + readyCount + (S.eahUploadCount > 0 ? (' + ' + S.eahUploadCount + ' enviando') : '') + ')</span>'
-          + (S.eahUploadCount > 0 ? '<span style="font-size:11.5px;font-weight:600;color:#E03E23;">' + esc(S.eahUploadProg || 'Enviando...') + '</span>' : '')
-          + '</div>'
-          + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">'
-          + '<button type="button" class="xb" id="sxeahbcam" style="min-height:40px;font-size:12.5px;">' + svgCam + ' Tirar Foto</button>'
-          + '<button type="button" class="xb" id="sxeahbgal" style="min-height:40px;font-size:12.5px;">Galeria / Arquivos</button>'
-          + '</div>'
-          + '<input type="file" id="sxeahfcam" accept="image/*" capture="environment" style="display:none;">'
-          + '<input type="file" id="sxeahfgal" accept=".csv,.txt,.pdf,.xls,.xlsx,.zip,.html,.jpeg,.png,.jpg,.heic,image/*" multiple style="display:none;">'
-          + '<div id="sxeah-flist">' + renderEahFilesHtml() + '</div>'
-          + '</div>';
-
-        h += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">'
-          + '<button class="xb xbo" id="sxeahsub" data-eah-act="resolve" style="width:100' + P + ';min-height:42px;font-size:14px;' + (!canSub ? 'opacity:.48;' : '') + '">Submit Ticket</button>'
-          + (eo.can_cancel !== false ? '<button class="xb" data-eah-act="cancel" style="width:100' + P + ';min-height:40px;background:#FFF2F0;border-color:#FFCCC7;color:#CF1322;font-size:13px;font-weight:600;">Cancel ER</button>' : '')
-          + '<button class="xb" id="sxeahreset" style="width:100' + P + ';min-height:40px;">Trocar BR</button>'
-          + '</div></div>';
-      } else {
-        h += (isWaitTkt ? '<div style="margin-top:10px;padding:9px 10px;background:#F2FBF6;border:1px solid #BBF7D0;border-radius:6px;font-size:12.5px;color:#0F7B45;font-weight:500;">Ticket já enviado. Aguardando resolução do HQ.</div>' : '')
-          + '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">'
-          + (eo.can_action_fua !== false ? '<button class="xb xbo" data-eah-act="resolve" style="width:100' + P + ';min-height:42px;font-size:14px;">' + esc(actLbl) + '</button>' : '')
-          + (eo.can_cancel !== false ? '<button class="xb" data-eah-act="cancel" style="width:100' + P + ';min-height:40px;background:#FFF2F0;border-color:#FFCCC7;color:#CF1322;font-size:13px;font-weight:600;">Cancel ER</button>' : '')
-          + '<button class="xb" id="sxeahreset" style="width:100' + P + ';min-height:40px;">Trocar BR</button>'
-          + '</div></div>';
+      if (eo.lastNotice && eo.lastNotice.text) {
+        var nBg = eo.lastNotice.tone === 'ok' ? '#F2FBF6' : '#FFFBEB';
+        var nBd = eo.lastNotice.tone === 'ok' ? '#BBF7D0' : '#FDE68A';
+        var nCl = eo.lastNotice.tone === 'ok' ? '#0F7B45' : '#B45309';
+        h += '<div style="margin:6px 0 8px;padding:7px 10px;background:' + nBg + ';border:1px solid ' + nBd + ';border-radius:6px;font-size:12px;color:' + nCl + ';font-weight:500;">' + esc(eo.lastNotice.text) + '</div>';
       }
+
+      if (!reasons.length) {
+        h += '<div class="xmt" style="padding:10px 0;">Nenhum motivo encontrado neste EO.</div>';
+      } else {
+        reasons.forEach(function (r, idx) {
+          var rName = r.local_lang || r.reason_desc || '-';
+          var titleHtml = (showNum ? '<span style="color:#858C97;font-weight:500;margin-right:4px;">' + (idx + 1) + '.</span>' : '')
+            + esc(rName)
+            + (r.reason_id ? ' <span style="color:#858C97;font-weight:400;font-size:11.5px;">(' + esc(r.reason_id) + ')</span>' : '');
+          if (r.is_done) {
+            h += '<div class="xeah-r is-dn">'
+              + '<div class="xeah-r-hd">'
+              + '<div class="xeah-r-nm">' + titleHtml + '</div>'
+              + '<span class="xeah-done-lbl">'
+              + (r.is_rejected
+                ? '<span style="color:#CF1322;font-weight:600;">Rejeitado</span>'
+                : (svgChk + '<span>' + esc(r.follow_up_function || 'Concluído') + '</span>'))
+              + '</span>'
+              + '</div>'
+              + ((r.follow_up_action || r.guide_line)
+                ? '<div class="xeah-r-sub">'
+                  + (r.follow_up_action ? '<span>Ação: ' + esc(r.follow_up_action) + '</span>' : '')
+                  + (r.guide_line ? '<span>Guideline: ' + esc(r.guide_line) + '</span>' : '')
+                  + '</div>'
+                : '')
+              + '</div>';
+            return;
+          }
+
+          var isActive = (idx === eo.firstPendingIdx);
+          var isQueued = (eo.firstPendingIdx >= 0 && idx > eo.firstPendingIdx);
+          var isWaitTkt = isEahWaitingTicket(r);
+          var isTktAct = isEahTicketAction(r);
+          var canExec = eahReasonCanExec(r, isActive);
+          var canCancel = !!r.can_cancel && !!r.reason_id;
+          var actLbl = isTktAct ? 'Submit Ticket' : (r.follow_up_function || r.follow_up_action || 'Offline Resolve');
+
+          h += '<div class="xeah-r ' + (isActive ? 'is-act' : 'is-q') + '">'
+            + '<div class="xeah-r-hd">'
+            + '<div class="xeah-r-nm">' + titleHtml + '</div>'
+            + (isActive
+              ? '<span class="xg gwn" style="flex-shrink:0;">Pendente</span>'
+              : '<span class="xg gnt" style="flex-shrink:0;">Na fila</span>')
+            + '</div>'
+            + '<div class="xeah-r-sub">'
+            + (r.follow_up_action ? '<span>Ação em sequência: <b style="color:' + (isActive ? '#E03E23' : '#4B5563') + ';font-weight:600;">' + esc(r.follow_up_action) + '</b></span>' : '')
+            + (r.guide_line ? '<span>Guideline: <b style="color:#374151;font-weight:500;">' + esc(r.guide_line) + '</b></span>' : '')
+            + (r.case_ticket_id && r.case_ticket_id !== eo.ticket_id ? '<span>Ticket: <b style="color:#111827;font-weight:500;">' + esc(r.case_ticket_id) + '</b></span>' : '')
+            + '</div>'
+            + (r.restriction ? '<div class="xeah-note" style="color:#CF1322;font-weight:600;">Restrição: ' + esc(r.restriction) + '</div>' : '');
+
+          if (isActive && isTktAct && canExec) {
+            var readyCount = (S.eahFiles || []).filter(function (f) { return f && f.url && f.status !== 'uploading' && f.status !== 'error'; }).length;
+            var canSub = eahCanSubmitTicket();
+            h += '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #EAECEF;">'
+              + '<label id="sxeah-cmt-lbl" for="sxeahcmt" style="display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;">' + (S.eahReqComment ? '<span style="color:#D92D20;">*</span> ' : '') + 'Comentário (Remark)</label>'
+              + '<textarea class="xin" id="sxeahcmt" rows="3" placeholder="Descreva a avaria (ex: LIQUIDO, embalagem rasgada, produto quebrado)..." style="margin:0 0 10px;width:100' + P + ';min-height:74px;font-size:16px;line-height:1.35;resize:vertical;font-family:inherit;">' + esc(S.eahComment || '') + '</textarea>'
+              + '<div id="sxeah-fmeta" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">'
+              + '<span style="font-size:12px;font-weight:600;color:#374151;">' + (S.eahReqAttach ? '<span style="color:#D92D20;">*</span> ' : '') + 'Fotos / Anexos (' + readyCount + (S.eahUploadCount > 0 ? (' + ' + S.eahUploadCount + ' enviando') : '') + ')</span>'
+              + (S.eahUploadCount > 0 ? '<span style="font-size:11.5px;font-weight:600;color:#E03E23;">' + esc(S.eahUploadProg || 'Enviando...') + '</span>' : '')
+              + '</div>'
+              + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">'
+              + '<button type="button" class="xb" id="sxeahbcam" style="min-height:40px;font-size:12.5px;">' + svgCam + ' Tirar Foto</button>'
+              + '<button type="button" class="xb" id="sxeahbgal" style="min-height:40px;font-size:12.5px;">Galeria / Arquivos</button>'
+              + '</div>'
+              + '<input type="file" id="sxeahfcam" accept="image/*" capture="environment" style="display:none;">'
+              + '<input type="file" id="sxeahfgal" accept=".csv,.txt,.pdf,.xls,.xlsx,.zip,.html,.jpeg,.png,.jpg,.heic,image/*" multiple style="display:none;">'
+              + '<div id="sxeah-flist">' + renderEahFilesHtml() + '</div>'
+              + '</div>'
+              + '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">'
+              + '<button type="button" class="xb xbo" id="sxeahsub" data-eah-act="resolve" data-eah-ridx="' + idx + '" style="width:100' + P + ';min-height:42px;font-size:14px;' + (!canSub ? 'opacity:.48;' : '') + '">Submit Ticket</button>'
+              + (canCancel ? '<button type="button" class="xeah-can" data-eah-act="cancel" data-eah-ridx="' + idx + '" style="width:100' + P + ';min-height:38px;">Cancel ER</button>' : '')
+              + '</div>';
+          } else {
+            if (isActive && isWaitTkt) {
+              h += '<div class="xeah-note" style="color:#0F7B45;font-weight:500;">Aguardando resolução do HQ.</div>';
+            } else if (isQueued) {
+              h += '<div class="xeah-note" style="color:#6B7280;">Aguarda conclusão do motivo pendente anterior.</div>';
+            }
+            if (canExec || r.follow_up_function || canCancel) {
+              h += '<div class="xeah-r-act">';
+              if (canExec) {
+                h += '<button type="button" class="xb xbo" data-eah-act="resolve" data-eah-ridx="' + idx + '" style="flex:1;min-height:38px;font-size:13px;">' + esc(actLbl) + '</button>';
+              } else if (r.follow_up_function) {
+                h += '<button type="button" class="xb" disabled style="flex:1;min-height:34px;font-size:12px;opacity:.45;cursor:not-allowed;">' + esc(r.follow_up_function) + '</button>';
+              } else {
+                h += '<span style="font-size:12px;color:#9CA3AF;flex:1;">-</span>';
+              }
+              if (canCancel) {
+                h += '<button type="button" class="xeah-can" data-eah-act="cancel" data-eah-ridx="' + idx + '">Cancel ER</button>';
+              }
+              h += '</div>';
+            }
+          }
+          h += '</div>';
+        });
+      }
+
+      h += '<div style="display:flex;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #EAECEF;">'
+        + '<button type="button" class="xb" data-br="' + esc(eo.shipment_id) + '" style="flex:1;min-height:40px;font-size:13px;">Order Tracking</button>'
+        + '<button type="button" class="xb" id="sxeahreset" style="flex:1;min-height:40px;font-size:13px;">Trocar BR</button>'
+        + '</div></div>';
     } else if (S.eahStep === 'done' && S.eahEo) {
       var eod = S.eahEo;
+      var dReasons = eod.reasons || [];
       h += '<div class="xc">'
         + '<div class="xrw" style="margin-bottom:8px;">'
         + '<span class="xbr-id" data-cp="' + esc(eod.shipment_id) + '" title="Toque para copiar BR">' + esc(eod.shipment_id) + ' ' + svgCopy + '</span>'
-        + '<span class="xg g' + eod.status_tone + '">' + esc(eod.status_str) + '</span>'
+        + '<span class="xg g' + (eod.status_tone || 'ok') + '">' + esc(eod.status_str) + '</span>'
         + '</div>'
         + '<div class="xkv-row"><span class="xkv-k">Exception Order ID</span><span class="xkv-v">' + esc(eod.eo_id) + '</span></div>'
         + (eod.ticket_id ? '<div class="xkv-row"><span class="xkv-k">Ticket ID</span><span class="xkv-v"><span class="xbr-id" data-cp="' + esc(eod.ticket_id) + '" style="font-size:12px;">' + esc(eod.ticket_id) + ' ' + svgCopy + '</span></span></div>' : '')
@@ -6039,17 +6405,27 @@
         + '</div>';
 
       h += '<div class="xc">'
-        + '<div class="xsec" style="margin-bottom:8px;">Lista de Motivos de Tratativa</div>'
-        + '<div class="xrw" style="padding:7px 0;border-bottom:1px solid #F0F0F0;">'
-        + '<div style="font-size:13px;color:#222222;min-width:0;">Motivo: <b>' + esc(eod.reason.local_lang || eod.reason.reason_desc) + '</b> (ID ' + esc(eod.reason.reason_id) + ')</div>'
-        + '<span style="color:#00A854;font-weight:600;display:inline-flex;align-items:center;gap:4px;font-size:12px;flex-shrink:0;">' + svgChk + ' ' + (eod.isTicketSubmitted ? 'Ticket Enviado' : 'Concluído') + '</span>'
-        + '</div>'
-        + '<div class="xkv-row"><span class="xkv-k">Status Final</span><span class="xkv-v">' + esc(eod.status_str) + '</span></div>'
+        + '<div class="xsec" style="margin-bottom:6px;">Lista de Motivos de Tratativa</div>';
+      dReasons.forEach(function (dr, di) {
+        var dName = dr.local_lang || dr.reason_desc || '-';
+        var badgeHtml = dr.is_cancelled
+          ? '<span class="xg ger" style="flex-shrink:0;">Cancelado</span>'
+          : (dr.is_rejected
+            ? '<span class="xg ger" style="flex-shrink:0;">Rejeitado</span>'
+            : '<span class="xeah-done-lbl">' + svgChk + '<span>' + esc(eod.isTicketSubmitted && isEahTicketAction(dr) ? 'Ticket Enviado' : (dr.follow_up_function || 'Concluído')) + '</span></span>');
+        h += '<div class="xeah-r is-dn">'
+          + '<div class="xeah-r-hd">'
+          + '<div class="xeah-r-nm">' + (dReasons.length > 1 ? '<span style="color:#858C97;font-weight:500;margin-right:4px;">' + (di + 1) + '.</span>' : '') + esc(dName) + (dr.reason_id ? ' <span style="color:#858C97;font-weight:400;font-size:11.5px;">(' + esc(dr.reason_id) + ')</span>' : '') + '</div>'
+          + badgeHtml
+          + '</div></div>';
+      });
+      h += '<div class="xkv-row" style="margin-top:4px;"><span class="xkv-k">Status Final</span><span class="xkv-v">' + esc(eod.status_str) + '</span></div>'
         + (eod.isTicketSubmitted ? '<div class="xkv-row"><span class="xkv-k">Próximo passo</span><span class="xkv-v">Aguardando resolução do HQ</span></div>' : '')
         + (eod.submitted_comment ? '<div class="xkv-row"><span class="xkv-k">Comentário</span><span class="xkv-v">' + esc(eod.submitted_comment) + '</span></div>' : '')
         + (eod.submitted_files ? '<div class="xkv-row"><span class="xkv-k">Anexos</span><span class="xkv-v">' + eod.submitted_files + (eod.submitted_files === 1 ? ' arquivo' : ' arquivos') + '</span></div>' : '')
         + '<div style="display:flex;gap:8px;margin-top:12px;">'
-        + '<button class="xb" data-br="' + esc(eod.shipment_id) + '" style="width:100' + P + ';min-height:40px;">Order Tracking</button>'
+        + '<button type="button" class="xb" data-br="' + esc(eod.shipment_id) + '" style="flex:1;min-height:40px;font-size:13px;">Order Tracking</button>'
+        + '<button type="button" class="xb" id="sxeahreset" style="flex:1;min-height:40px;font-size:13px;">Bipar outro BR</button>'
         + '</div></div>';
     }
 
@@ -6108,7 +6484,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.63');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.64');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -6122,18 +6498,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.63');
+      subHtml = esc('Pesquisa de Pacotes • v6.64');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.63');
+      subHtml = esc('Single Inbound & Resolve • v6.64');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.63');
+        : esc('Separação & Bipagem • v6.64');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.63');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.64');
     }
 
     var h = '';
@@ -6235,7 +6611,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.63</span>'
+      + '<span>SPX Mobile v6.64</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
@@ -6243,7 +6619,7 @@
         var m = btn.getAttribute('data-dmod');
         closeDrawer();
         if (m === S.mod) return;
-        if (S.mod === 'eah' && S.eahStep === 'resolve' && !S.eahEo.isRealDone) {
+        if (needsEahLeaveConfirm()) {
           confirmLeaveEah(function () { openMod(m); });
         } else {
           openMod(m);
@@ -6278,7 +6654,7 @@
     var W = 264;
     function shouldIgnoreTarget(el) {
       if (!el || !el.closest) return false;
-      if (el.closest('input, textarea, select, .xcam-v2, .xlh-mwrap, .xps, #spx-print-modal, #sxeah-leave-modal, #sxeah-img-modal')) return true;
+      if (el.closest('input, textarea, select, .xcam-v2, .xlh-mwrap, .xps, #spx-print-modal, #sxeah-leave-modal, #sxeah-img-modal, #sxeah-cancel-modal, #sxeah-add-modal')) return true;
       return false;
     }
     function onStart(e, m) {
@@ -6650,6 +7026,7 @@
     on('sxeahreset', function () {
       confirmLeaveEah(resetEahFlow, '');
     });
+    on('sxeahadd', function () { openEahAddReasonModal(); });
     on('sxeahclrlog', function () { S.eahLog = []; draw(); });
     on('sxeahconf', function () { if (S.eahSelRid) pickEahReason(S.eahSelRid); });
     var eahReqIn = root.querySelector('#sxeahreq');
@@ -6680,8 +7057,10 @@
     root.querySelectorAll('[data-eah-act]').forEach(function (e) {
       e.onclick = function () {
         var act = e.getAttribute('data-eah-act');
-        if (act === 'cancel') openEahCancelConfirm();
-        else actEah(act);
+        var ridxAttr = e.getAttribute('data-eah-ridx');
+        var ridx = ridxAttr != null && ridxAttr !== '' ? parseInt(ridxAttr, 10) : NaN;
+        if (act === 'cancel') openEahCancelConfirm(isNaN(ridx) ? undefined : ridx);
+        else actEah(act, isNaN(ridx) ? undefined : ridx);
       };
     });
     var eahCmtEl = root.querySelector('#sxeahcmt');
