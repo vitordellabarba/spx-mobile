@@ -3511,7 +3511,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.67</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.68</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -5954,15 +5954,25 @@
       }
 
       if (!S.eahBasic || !S.eahBasic.order_status) {
-        return api('/api/fleet_order/order/detail/order_info?shipment_id=' + q).catch(function () { return null; }).then(function (fo) {
-          var foInfo = fo && (fo.order_info || fo);
-          var foExists = !!(foInfo && (foInfo.shipment_id || foInfo.order_sn || foInfo.order_status || foInfo.fleet_order_id));
+        return Promise.all([
+          ensureCfg().catch(function () {}),
+          api('/api/fleet_order/order/detail/order_info?shipment_id=' + q).catch(function () { return null; })
+        ]).then(function (fres) {
+          var fo = fres[1];
+          var bi = (fo && fo.basic_info) || (fo && fo.order_info) || fo || {};
+          var fi = (fo && fo.forward_info) || {};
+          var ri = (fo && fo.return_info) || {};
+          var foExists = !!(bi && (bi.shipment_id || bi.order_sn || bi.order_status || bi.fleet_order_id || (bi.status != null && bi.status !== '')));
           if (foExists) {
+            var stTxt = bi.order_status || bi.status_str || (bi.status != null ? ordName(bi.status) : '') || '';
             S.eahBasic = S.eahBasic || {
-              order_status: foInfo.order_status || foInfo.status_str || '',
-              destination_station: foInfo.destination_station || foInfo.dest_station_name || '',
-              return_destination_station: foInfo.return_destination_station || '',
-              forward: foInfo.forward !== false
+              order_status: stTxt,
+              destination_station: fi.dest_site_name || bi.destination_station || bi.dest_station_name || bi.current_station_name || '',
+              return_destination_station: ri.return_dest_site_name || ri.dest_site_name || bi.return_destination_station || '',
+              order_account: bi.order_account || bi.account_type || '',
+              source_type: bi.source_type || '',
+              payment_method: bi.payment_method || '',
+              forward: bi.order_flow === 2 ? false : (bi.forward !== false)
             };
             S.eahStep = 'pick';
             return;
@@ -6550,7 +6560,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.67');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.68');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -6564,18 +6574,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.67');
+      subHtml = esc('Pesquisa de Pacotes • v6.68');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.67');
+      subHtml = esc('Single Inbound & Resolve • v6.68');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.67');
+        : esc('Separação & Bipagem • v6.68');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.67');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.68');
     }
 
     var h = '';
@@ -6677,7 +6687,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.67</span>'
+      + '<span>SPX Mobile v6.68</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
