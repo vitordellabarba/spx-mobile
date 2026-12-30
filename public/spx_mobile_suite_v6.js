@@ -491,6 +491,7 @@
     + '.xeah-can:active{background:#FFE4E0;}'
     + '.xeah-done-lbl{color:#6B7280;font-size:11.5px;font-weight:500;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;}'
     + '.xeah-note{margin-top:6px;font-size:12px;line-height:1.4;}'
+    + '.xsku-hold{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:4px;transition:background-color .14s ease;}.xsku-hold:active{background:#F3F4F6;}'
     + '.xmov-sec{margin-top:10px;padding-top:10px;border-top:1px solid #EAECEF;}'
     + '.xdot{width:7px;height:7px;border-radius:50'+P+';background:#858C97;flex-shrink:0;display:inline-block;}.xdot.tok{background:#0F7B45;}.xdot.tpr{background:#1D6FE2;}.xdot.twn{background:#B45309;}.xdot.ter{background:#D92D20;}.xdot.tor{background:#E03E23;}.xdot.tvt{background:#6D28D9;}'
     + '.xmov-ttl{font-size:13.5px;font-weight:600;color:#111827;line-height:1.3;}'
@@ -3511,7 +3512,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.71</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.72</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -4842,7 +4843,7 @@
         var sName = S.brSkuNames[k.id] || k.name || k.sku_name || ('SKU #' + (k.id || ''));
         var qty = k.quantity != null ? k.quantity : (k.qty || 1);
         h += '<div class="xrw" style="margin-top:3px;font-size:12px;color:#374151;">'
-          + '<span style="flex:1;line-height:1.35;">' + esc(sName) + '</span>'
+          + '<span class="xsku-hold" data-psq="' + esc(sName) + '" title="Segure para pesquisar no Google" style="flex:1;line-height:1.35;">' + esc(sName) + '</span>'
           + '<span class="xg gnt" style="flex-shrink:0;">Qtd: ' + qty + '</span></div>';
       });
       h += '</div>';
@@ -4930,7 +4931,7 @@
           var sName = S.brSkuNames[k.id] || k.name || k.sku_name || ('SKU #' + (k.id || ''));
           var qty = k.quantity != null ? k.quantity : (k.qty || 1);
           h += '<div style="padding:8px 0;' + (kidx > 0 ? 'border-top:1px solid #EAECEF;' : '') + '">'
-            + '<div class="xrw"><span style="font-size:13px;font-weight:600;color:#111827;flex:1;">' + esc(sName) + '</span><span class="xg gnt">Qtd: ' + qty + '</span></div>'
+            + '<div class="xrw"><span class="xsku-hold" data-psq="' + esc(sName) + '" title="Segure para pesquisar no Google" style="font-size:13px;font-weight:600;color:#111827;flex:1;">' + esc(sName) + '</span><span class="xg gnt">Qtd: ' + qty + '</span></div>'
             + '<div class="xmt">Categoria: <span style="color:#374151;font-weight:500;">' + esc([k.category, k.sub_category, k.sub_sub_category].filter(Boolean).join(' > ') || '-') + '</span></div>'
             + '<div class="xmt">Dimensões: <span style="color:#374151;font-weight:500;">' + (k.length || 0) + 'x' + (k.width || 0) + 'x' + (k.height || 0) + ' cm</span> &bull; Peso: <span style="color:#374151;font-weight:500;">' + (k.item_weight || 0) + ' kg</span></div></div>';
         });
@@ -5962,7 +5963,7 @@
         });
         if (nameCalls.length) {
           Promise.all(nameCalls).then(function () {
-            if (S.mod === 'eah' && S.eahBr === clean && S.eahStep === 'pick') draw({ silent: true });
+            if (S.mod === 'eah' && S.eahBr === clean && (S.eahStep === 'pick' || S.eahStep === 'resolve' || S.eahStep === 'done')) draw({ silent: true });
           });
         }
       }
@@ -6255,6 +6256,205 @@
     draw();
   }
 
+  function renderEahSkuBlock(marginStyle) {
+    var list = (S.eahTrade && S.eahTrade.sku_list) || [];
+    if (!list.length) return '';
+    var out = '<div style="' + (marginStyle || 'margin-bottom:10px;') + 'padding:8px 10px;background:#F8F9FA;border:1px solid #EAECEF;border-radius:6px;">';
+    list.forEach(function (k, ki) {
+      var sNm = (S.eahSkuNames && S.eahSkuNames[k.id]) || k.name || k.sku_name || ('SKU #' + (k.id || ''));
+      var qty = k.quantity != null ? k.quantity : (k.qty || 1);
+      out += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;' + (ki > 0 ? 'margin-top:6px;padding-top:6px;border-top:1px solid #EAECEF;' : '') + '">'
+        + '<div class="xsku-hold" data-psq="' + esc(sNm) + '" title="Segure para pesquisar no Google" style="font-size:12px;color:#111827;line-height:1.35;min-width:0;flex:1;word-break:break-word;">' + esc(sNm) + '</div>'
+        + '<span style="font-size:11.5px;font-weight:600;color:#374151;background:#FFFFFF;border:1px solid #DCDFE6;border-radius:4px;padding:1px 6px;flex-shrink:0;font-variant-numeric:tabular-nums;">Qtd ' + esc(qty) + '</span>'
+        + '</div>';
+    });
+    out += '</div>';
+    return out;
+  }
+
+  function openProductSearchModal(rawQuery, initTab) {
+    var qInit = String(rawQuery || '').trim();
+    if (!qInit) return;
+    var old = document.getElementById('sx-prod-modal');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+
+    if (!triggerNativeHaptic('light')) {
+      try { if (navigator.vibrate) navigator.vibrate(25); } catch (_) {}
+    }
+
+    var tab = initTab === 'shopping' ? 'shopping' : 'images';
+    var qCur = qInit;
+    var reqSeq = 0;
+    var cloudBase = (location.hostname && location.hostname.indexOf('spx-gestor') >= 0)
+      ? location.origin
+      : 'https://spx-gestor-3235795376.southamerica-east1.run.app';
+
+    var m = document.createElement('div');
+    m.id = 'sx-prod-modal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(17,24,39,.56);display:flex;align-items:center;justify-content:center;padding:14px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+
+    var card = document.createElement('div');
+    card.style.cssText = 'width:100' + P + ';max-width:440px;max-height:86vh;background:#FFFFFF;border-radius:12px;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.28);display:flex;flex-direction:column;';
+
+    card.innerHTML = ''
+      + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid #EAECEF;background:#FFFFFF;">'
+      + '<div style="font-size:15px;font-weight:700;color:#111827;">Pesquisar Produto</div>'
+      + '<button type="button" id="sxpm-cls" aria-label="Fechar" style="border:1px solid #DCDFE6;background:#FFFFFF;color:#374151;border-radius:6px;min-height:32px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;">Fechar</button>'
+      + '</div>'
+      + '<div style="display:flex;border-bottom:1px solid #EAECEF;background:#FFFFFF;">'
+      + '<button type="button" id="sxpm-t-img" style="flex:1;padding:10px 6px;border:0;border-bottom:2px solid #E03E23;background:#FFFFFF;color:#E03E23;font-size:13px;font-weight:600;cursor:pointer;">Google Imagens</button>'
+      + '<button type="button" id="sxpm-t-shop" style="flex:1;padding:10px 6px;border:0;border-bottom:2px solid transparent;background:#FFFFFF;color:#6B7280;font-size:13px;font-weight:500;cursor:pointer;">Google Shopping</button>'
+      + '</div>'
+      + '<div style="padding:10px 12px;border-bottom:1px solid #EAECEF;background:#F8F9FA;">'
+      + '<div style="display:flex;gap:6px;align-items:center;">'
+      + '<input type="text" id="sxpm-q" value="' + esc(qCur) + '" placeholder="Descrição do produto..." style="flex:1;min-width:0;padding:8px 10px;min-height:38px;border:1px solid #DCDFE6;border-radius:6px;font-size:14px;color:#111827;background:#FFFFFF;outline:none;">'
+      + '<button type="button" id="sxpm-cp" title="Copiar descrição" style="border:1px solid #DCDFE6;background:#FFFFFF;color:#374151;border-radius:6px;min-height:38px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">' + svgCopy + '</button>'
+      + '<button type="button" id="sxpm-go" style="border:0;background:#E03E23;color:#FFFFFF;border-radius:6px;min-height:38px;padding:0 12px;font-size:13px;font-weight:600;cursor:pointer;flex-shrink:0;">Buscar</button>'
+      + '</div></div>'
+      + '<div id="sxpm-bd" style="flex:1;overflow-y:auto;padding:12px;background:#FFFFFF;min-height:200px;-webkit-overflow-scrolling:touch;"></div>';
+
+    m.appendChild(card);
+    document.body.appendChild(m);
+
+    var closeFn = function () { if (m.parentNode) m.parentNode.removeChild(m); };
+    m.onclick = function (ev) { if (ev.target === m) closeFn(); };
+
+    var tImg = card.querySelector('#sxpm-t-img');
+    var tShop = card.querySelector('#sxpm-t-shop');
+    var qEl = card.querySelector('#sxpm-q');
+    var bdEl = card.querySelector('#sxpm-bd');
+    var btnCls = card.querySelector('#sxpm-cls');
+    var btnCp = card.querySelector('#sxpm-cp');
+    var btnGo = card.querySelector('#sxpm-go');
+
+    function syncTabs() {
+      var isImg = tab === 'images';
+      tImg.style.borderBottomColor = isImg ? '#E03E23' : 'transparent';
+      tImg.style.color = isImg ? '#E03E23' : '#6B7280';
+      tImg.style.fontWeight = isImg ? '600' : '500';
+      tShop.style.borderBottomColor = !isImg ? '#E03E23' : 'transparent';
+      tShop.style.color = !isImg ? '#E03E23' : '#6B7280';
+      tShop.style.fontWeight = !isImg ? '600' : '500';
+    }
+
+    function googleUrl(which, q) {
+      var enc = encodeURIComponent(q);
+      return which === 'shopping'
+        ? ('https://www.google.com/search?udm=28&hl=pt-BR&gl=BR&q=' + enc)
+        : ('https://www.google.com/search?udm=2&hl=pt-BR&gl=BR&q=' + enc);
+    }
+
+    function renderFallback(q, noteText) {
+      var gUrl = googleUrl(tab, q);
+      var enc = encodeURIComponent(q);
+      var isImg = tab === 'images';
+      var html = '<div style="border:1px solid #EAECEF;background:#F8F9FA;border-radius:8px;padding:14px 12px;text-align:center;">'
+        + '<div style="font-size:13.5px;font-weight:600;color:#111827;margin-bottom:5px;">' + (isImg ? 'Ver fotos no Google Imagens' : 'Ver lojas e preços no Google Shopping') + '</div>'
+        + '<div style="font-size:12px;color:#6B7280;line-height:1.45;margin-bottom:12px;">'
+        + esc(noteText || 'O Google bloqueia exibir a página de resultados dentro de outros apps.')
+        + '</div>'
+        + '<a href="' + esc(gUrl) + '" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;width:100' + P + ';min-height:42px;background:#E03E23;color:#FFFFFF;border-radius:6px;font-size:13.5px;font-weight:600;text-decoration:none;">'
+        + (isImg ? 'Abrir no Google Imagens' : 'Abrir no Google Shopping')
+        + '</a>';
+      if (!isImg) {
+        html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">'
+          + '<a href="https://shopee.com.br/search?keyword=' + esc(enc) + '" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;min-height:38px;border:1px solid #DCDFE6;background:#FFFFFF;color:#374151;border-radius:6px;font-size:12.5px;font-weight:600;text-decoration:none;">Shopee</a>'
+          + '<a href="https://lista.mercadolivre.com.br/' + esc(enc) + '" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;min-height:38px;border:1px solid #DCDFE6;background:#FFFFFF;color:#374151;border-radius:6px;font-size:12.5px;font-weight:600;text-decoration:none;">Mercado Livre</a>'
+          + '</div>';
+      }
+      if (isNativeIosApp()) {
+        html += '<div style="margin-top:10px;font-size:11.5px;color:#858C97;">No app iOS, deslize da borda esquerda para voltar ao SPX.</div>';
+      }
+      html += '</div>';
+      bdEl.innerHTML = html;
+    }
+
+    function renderResults(q, items) {
+      var gUrl = googleUrl(tab, q);
+      var isImg = tab === 'images';
+      var html = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">'
+        + '<span style="font-size:11.5px;color:#6B7280;font-weight:500;">' + items.length + (isImg ? ' imagens' : ' ofertas') + '</span>'
+        + '<a href="' + esc(gUrl) + '" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:#1D6FE2;font-weight:600;text-decoration:none;">' + (isImg ? 'Abrir no Google Imagens' : 'Abrir no Google Shopping') + '</a>'
+        + '</div>';
+      if (isImg) {
+        html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">';
+        items.forEach(function (it, idx) {
+          var src = it.thumbnail || it.image || '';
+          var title = it.title || 'Imagem';
+          var link = it.link || it.image || gUrl;
+          html += '<div style="border:1px solid #EAECEF;border-radius:6px;overflow:hidden;background:#FFFFFF;display:flex;flex-direction:column;">'
+            + (src ? '<img src="' + esc(src) + '" data-pm-img="' + idx + '" alt="" style="width:100' + P + ';height:126px;object-fit:cover;background:#F3F4F6;cursor:pointer;display:block;">' : '')
+            + '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer" style="padding:6px 7px;font-size:11px;color:#374151;line-height:1.3;text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">' + esc(title) + '</a>'
+            + '</div>';
+        });
+        html += '</div>';
+      } else {
+        html += '<div style="display:flex;flex-direction:column;gap:8px;">';
+        items.forEach(function (it) {
+          var src = it.thumbnail || it.image || '';
+          var link = it.link || gUrl;
+          html += '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer" style="display:flex;gap:10px;padding:8px;border:1px solid #EAECEF;border-radius:6px;text-decoration:none;background:#FFFFFF;align-items:center;">'
+            + (src ? '<img src="' + esc(src) + '" alt="" style="width:58px;height:58px;object-fit:cover;border-radius:4px;border:1px solid #EAECEF;flex-shrink:0;background:#F3F4F6;">' : '')
+            + '<div style="flex:1;min-width:0;">'
+            + '<div style="font-size:12.5px;font-weight:600;color:#111827;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">' + esc(it.title || '-') + '</div>'
+            + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;">'
+            + '<span style="font-size:13px;font-weight:700;color:#E03E23;">' + esc(it.price || '') + '</span>'
+            + '<span style="font-size:11px;color:#6B7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(it.source || 'Loja') + '</span>'
+            + '</div></div></a>';
+        });
+        html += '</div>';
+      }
+      bdEl.innerHTML = html;
+      if (isImg) {
+        bdEl.querySelectorAll('[data-pm-img]').forEach(function (imgEl) {
+          imgEl.onclick = function () {
+            var idx = parseInt(imgEl.getAttribute('data-pm-img'), 10);
+            var it = items[idx];
+            if (it && (it.image || it.thumbnail)) openEahPhotoPreview(it.image || it.thumbnail, it.title || 'Imagem');
+          };
+        });
+      }
+    }
+
+    function load() {
+      syncTabs();
+      var q = String(qEl.value || '').trim();
+      if (!q) {
+        bdEl.innerHTML = '<div style="text-align:center;padding:24px 10px;font-size:12.5px;color:#858C97;">Digite a descrição do produto para pesquisar.</div>';
+        return;
+      }
+      qCur = q;
+      var mySeq = ++reqSeq;
+      bdEl.innerHTML = '<div style="text-align:center;padding:28px 10px;font-size:12.5px;color:#6B7280;">Buscando em ' + (tab === 'images' ? 'Google Imagens' : 'Google Shopping') + '...</div>';
+      var ep = cloudBase + '/api/product-search?tab=' + encodeURIComponent(tab) + '&q=' + encodeURIComponent(q);
+      fetch(ep, { method: 'GET', mode: 'cors' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function (d) {
+        if (mySeq !== reqSeq || !m.parentNode) return;
+        if (d && d.ok && Array.isArray(d.items) && d.items.length) {
+          renderResults(q, d.items);
+        } else if (d && d.configured === false) {
+          renderFallback(q, 'O Google bloqueia exibir a busca dentro de outros apps. Toque abaixo para abrir direto:');
+        } else {
+          renderFallback(q, 'Nenhum resultado retornado na prévia. Toque abaixo para abrir direto no Google:');
+        }
+      }).catch(function () {
+        if (mySeq !== reqSeq || !m.parentNode) return;
+        renderFallback(q, 'O Google bloqueia exibir a busca dentro de outros apps. Toque abaixo para abrir direto:');
+      });
+    }
+
+    tImg.onclick = function () { if (tab !== 'images') { tab = 'images'; load(); } };
+    tShop.onclick = function () { if (tab !== 'shopping') { tab = 'shopping'; load(); } };
+    btnCls.onclick = closeFn;
+    btnCp.onclick = function () { cpTxt(String(qEl.value || qCur).trim(), 'Descrição copiada'); };
+    btnGo.onclick = load;
+    qEl.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); load(); } };
+
+    load();
+  }
+
   function renderEah() {
     var h = '';
 
@@ -6302,19 +6502,7 @@
         + '<button class="xb" id="sxeahreset" aria-label="Fechar" style="padding:6px 8px;min-height:32px;flex-shrink:0;">' + svgCls + '</button>'
         + '</div>';
 
-      var eahSkusUi = (S.eahTrade && S.eahTrade.sku_list) || [];
-      if (eahSkusUi.length) {
-        h += '<div style="margin-bottom:10px;padding:8px 10px;background:#F8F9FA;border:1px solid #EAECEF;border-radius:6px;">';
-        eahSkusUi.forEach(function (k, ki) {
-          var sNm = (S.eahSkuNames && S.eahSkuNames[k.id]) || k.name || k.sku_name || ('SKU #' + (k.id || ''));
-          var qty = k.quantity != null ? k.quantity : 1;
-          h += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;' + (ki > 0 ? 'margin-top:6px;padding-top:6px;border-top:1px solid #EAECEF;' : '') + '">'
-            + '<div style="font-size:12px;color:#111827;line-height:1.35;min-width:0;flex:1;word-break:break-word;">' + esc(sNm) + '</div>'
-            + '<span style="font-size:11.5px;font-weight:600;color:#374151;background:#FFFFFF;border:1px solid #DCDFE6;border-radius:4px;padding:1px 6px;flex-shrink:0;font-variant-numeric:tabular-nums;">Qtd ' + esc(qty) + '</span>'
-            + '</div>';
-        });
-        h += '</div>';
-      }
+      h += renderEahSkuBlock('margin-bottom:10px;');
 
       // 3 Abas oficiais do PDA (Selecione o motivo | Informacoes basicas | Registros em espera)
       h += '<div class="xsg" style="margin-bottom:10px;">'
@@ -6399,6 +6587,7 @@
         + (eo.ticket_id ? '<div class="xkv-row"><span class="xkv-k">Ticket ID</span><span class="xkv-v"><span class="xbr-id" data-cp="' + esc(eo.ticket_id) + '" style="font-size:12px;">' + esc(eo.ticket_id) + ' ' + svgCopy + '</span></span></div>' : '')
         + '<div class="xkv-row"><span class="xkv-k">Mapeando Tipo de TN</span><span class="xkv-v">SPX TN</span></div>'
         + (eo.created_time ? '<div class="xkv-row"><span class="xkv-k">Criado em</span><span class="xkv-v">' + fdt(eo.created_time) + '</span></div>' : '')
+        + renderEahSkuBlock('margin-top:8px;margin-bottom:0;')
         + '</div>';
 
       h += '<div class="xc">'
@@ -6529,6 +6718,7 @@
         + '<div class="xkv-row"><span class="xkv-k">Exception Order ID</span><span class="xkv-v">' + esc(eod.eo_id) + '</span></div>'
         + (eod.ticket_id ? '<div class="xkv-row"><span class="xkv-k">Ticket ID</span><span class="xkv-v"><span class="xbr-id" data-cp="' + esc(eod.ticket_id) + '" style="font-size:12px;">' + esc(eod.ticket_id) + ' ' + svgCopy + '</span></span></div>' : '')
         + '<div class="xkv-row"><span class="xkv-k">Mapeando Tipo de TN</span><span class="xkv-v">SPX TN</span></div>'
+        + renderEahSkuBlock('margin-top:8px;margin-bottom:0;')
         + '</div>';
 
       h += '<div class="xc">'
@@ -6611,7 +6801,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.71');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.72');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -6625,18 +6815,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.71');
+      subHtml = esc('Pesquisa de Pacotes • v6.72');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.71');
+      subHtml = esc('Single Inbound & Resolve • v6.72');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.71');
+        : esc('Separação & Bipagem • v6.72');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.71');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.72');
     }
 
     var h = '';
@@ -6738,7 +6928,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.71</span>'
+      + '<span>SPX Mobile v6.72</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
@@ -6781,7 +6971,7 @@
     var W = 264;
     function shouldIgnoreTarget(el) {
       if (!el || !el.closest) return false;
-      if (el.closest('input, textarea, select, .xcam-v2, .xlh-mwrap, .xps, #spx-print-modal, #sxeah-leave-modal, #sxeah-img-modal, #sxeah-cancel-modal, #sxeah-add-modal')) return true;
+      if (el.closest('input, textarea, select, .xcam-v2, .xlh-mwrap, .xps, #spx-print-modal, #sxeah-leave-modal, #sxeah-img-modal, #sxeah-cancel-modal, #sxeah-add-modal, #sx-prod-modal')) return true;
       return false;
     }
     function onStart(e, m) {
@@ -7092,6 +7282,39 @@
       };
     });
     root.querySelectorAll('[data-cp]').forEach(function (e) { e.onclick = function (ev) { ev.stopPropagation(); cpTxt(e.getAttribute('data-cp'), e.getAttribute('data-cplbl') || ''); }; });
+    root.querySelectorAll('[data-psq]').forEach(function (e) {
+      var psTimer = null, psFired = false, sx = 0, sy = 0;
+      function startPs(ev) {
+        psFired = false;
+        clearTimeout(psTimer);
+        var pt = ev && ev.touches ? ev.touches[0] : ev;
+        sx = pt ? pt.clientX : 0;
+        sy = pt ? pt.clientY : 0;
+        psTimer = setTimeout(function () {
+          psFired = true;
+          openProductSearchModal(e.getAttribute('data-psq'), 'images');
+        }, 450);
+      }
+      function movePs(ev) {
+        var pt = ev && ev.touches ? ev.touches[0] : ev;
+        if (!pt) return;
+        if (Math.abs(pt.clientX - sx) > 10 || Math.abs(pt.clientY - sy) > 10) {
+          clearTimeout(psTimer);
+        }
+      }
+      function cancelPs() { clearTimeout(psTimer); }
+      e.addEventListener('touchstart', startPs, { passive: true });
+      e.addEventListener('mousedown', startPs);
+      e.addEventListener('touchmove', movePs, { passive: true });
+      e.addEventListener('touchend', cancelPs);
+      e.addEventListener('touchcancel', cancelPs);
+      e.addEventListener('mouseup', cancelPs);
+      e.addEventListener('mouseleave', cancelPs);
+      e.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+      e.onclick = function (ev) {
+        if (psFired) { psFired = false; ev.stopPropagation(); ev.preventDefault(); }
+      };
+    });
     root.querySelectorAll('[data-exp]').forEach(function (e) { e.onclick = function () { var k = e.getAttribute('data-exp'); S.brExp[k] = !S.brExp[k]; draw(); }; });
 
     var on = function (id, fn) { var el = root.querySelector('#' + id); if (el) el.onclick = fn; };

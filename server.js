@@ -79,6 +79,77 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (urlPath === '/api/product-search' && (req.method === 'GET' || req.method === 'OPTIONS')) {
+    const cors = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    };
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, cors);
+      res.end();
+      return;
+    }
+    const sendCorsJson = (status, obj) => {
+      res.writeHead(status, {
+        ...cors,
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      res.end(JSON.stringify(obj));
+    };
+    const parsedUrl = new URL(req.url || '/', `http://localhost:${PORT}`);
+    const q = String(parsedUrl.searchParams.get('q') || '').trim().slice(0, 180);
+    const tab = parsedUrl.searchParams.get('tab') === 'shopping' ? 'shopping' : 'images';
+    if (!q) {
+      sendCorsJson(400, { ok: false, configured: true, items: [], error: 'Query vazia' });
+      return;
+    }
+    const serpKey = process.env.SERPAPI_KEY || '';
+    const cseKey = process.env.GOOGLE_CSE_KEY || '';
+    const cseCx = process.env.GOOGLE_CSE_CX || '';
+    try {
+      if (serpKey) {
+        const engine = tab === 'shopping' ? 'google_shopping' : 'google_images';
+        const apiUrl = `https://serpapi.com/search.json?engine=${engine}&q=${encodeURIComponent(q)}&gl=br&hl=pt&api_key=${encodeURIComponent(serpKey)}`;
+        const up = await fetch(apiUrl);
+        if (!up.ok) throw new Error(`HTTP ${up.status}`);
+        const data = await up.json();
+        const raw = tab === 'shopping' ? (data.shopping_results || []) : (data.images_results || []);
+        const items = raw.slice(0, 12).map((x) => ({
+          title: x.title || '',
+          thumbnail: x.thumbnail || x.original || '',
+          image: x.original || x.thumbnail || '',
+          price: x.price || '',
+          source: x.source || '',
+          link: x.product_link || x.link || x.original || ''
+        })).filter((x) => x.thumbnail || x.link);
+        sendCorsJson(200, { ok: true, configured: true, provider: 'serpapi', items });
+        return;
+      }
+      if (tab === 'images' && cseKey && cseCx) {
+        const apiUrl = `https://www.googleapis.com/customsearch/v1?searchType=image&gl=br&hl=pt&num=10&key=${encodeURIComponent(cseKey)}&cx=${encodeURIComponent(cseCx)}&q=${encodeURIComponent(q)}`;
+        const up = await fetch(apiUrl);
+        if (!up.ok) throw new Error(`HTTP ${up.status}`);
+        const data = await up.json();
+        const items = (data.items || []).map((x) => ({
+          title: x.title || '',
+          thumbnail: (x.image && x.image.thumbnailLink) || x.link || '',
+          image: x.link || '',
+          price: '',
+          source: x.displayLink || '',
+          link: (x.image && x.image.contextLink) || x.link || ''
+        })).filter((x) => x.thumbnail || x.image);
+        sendCorsJson(200, { ok: true, configured: true, provider: 'google_cse', items });
+        return;
+      }
+      sendCorsJson(200, { ok: false, configured: false, items: [] });
+    } catch (e) {
+      sendCorsJson(200, { ok: false, configured: true, items: [], error: e.message });
+    }
+    return;
+  }
+
   if (urlPath === '/api/session/status' && req.method === 'GET') {
     sendJson(res, 200, {
       connected: Boolean(spxSession.cookie),
