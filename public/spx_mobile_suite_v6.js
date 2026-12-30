@@ -3511,7 +3511,7 @@
       + '<div class="xhome-av">' + svgUser + '</div>'
       + '<div style="flex:1;min-width:0;">'
       + '<div class="xhome-hi">' + esc(S.userName || 'Operador SPX') + '</div>'
-      + '<div class="xhome-sub">SPX Mobile &bull; v6.68</div>'
+      + '<div class="xhome-sub">SPX Mobile &bull; v6.69</div>'
       + '</div>'
       + (isNativeIosApp() ? '' : '<button class="xb" id="sxcl" aria-label="Fechar" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#FFFFFF;border-radius:6px;min-height:34px;padding:6px 9px;">' + svgCls + '</button>')
       + '</div>'
@@ -4092,6 +4092,35 @@
     }
     walk(rawList, '');
     return best || fallback;
+  }
+
+  function isLinehaulTruckStatus(name) {
+    var s = String(name || '');
+    return /lh_?(arrived|transported|transporting|unloading|unloaded|departed|pickup)/i.test(s);
+  }
+
+  function findNewestPackageStatus(rawList) {
+    var best = null;
+    function walk(arr) {
+      (arr || []).forEach(function (n) {
+        if (!n) return;
+        var stCode = n.status != null ? n.status : n.tracking_status;
+        var nm = String(n.tracking_name || (stCode != null ? trName(stCode) : '') || '');
+        var ev = {
+          timestamp: Number(n.timestamp) || 0,
+          status: stCode,
+          tracking_name: nm,
+          message: n.message || ''
+        };
+        if (nm && !/^status\s+\d+$/i.test(nm) && !isNonMovementEvent(ev) && !isLinehaulTruckStatus(nm)) {
+          if (!best || ev.timestamp >= best.timestamp) best = ev;
+        }
+        walk(n.children);
+        walk(n.event_children);
+      });
+    }
+    walk(rawList);
+    return best ? best.tracking_name : '';
   }
 
   function cleanMovOp(raw) {
@@ -5956,15 +5985,20 @@
       if (!S.eahBasic || !S.eahBasic.order_status) {
         return Promise.all([
           ensureCfg().catch(function () {}),
-          api('/api/fleet_order/order/detail/order_info?shipment_id=' + q).catch(function () { return null; })
+          api('/api/fleet_order/order/detail/order_info?shipment_id=' + q).catch(function () { return null; }),
+          api('/api/fleet_order/order/detail/tracking_info?shipment_id=' + q).catch(function () { return null; })
         ]).then(function (fres) {
           var fo = fres[1];
+          var trk = fres[2] || {};
           var bi = (fo && fo.basic_info) || (fo && fo.order_info) || fo || {};
           var fi = (fo && fo.forward_info) || {};
           var ri = (fo && fo.return_info) || {};
           var foExists = !!(bi && (bi.shipment_id || bi.order_sn || bi.order_status || bi.fleet_order_id || (bi.status != null && bi.status !== '')));
           if (foExists) {
-            var stTxt = bi.order_status || bi.status_str || (bi.status != null ? ordName(bi.status) : '') || '';
+            var pkgSt = findNewestPackageStatus(trk.tracking_list || []);
+            var stCode = trk.display_status != null ? trk.display_status : bi.status;
+            var dispSt = (stCode != null && S.statusMap && S.statusMap[stCode]) ? trName(stCode) : (bi.order_status || bi.status_str || (bi.status != null ? ordName(bi.status) : '') || '');
+            var stTxt = pkgSt || dispSt;
             S.eahBasic = S.eahBasic || {
               order_status: stTxt,
               destination_station: fi.dest_site_name || bi.destination_station || bi.dest_station_name || bi.current_station_name || '',
@@ -6560,7 +6594,7 @@
   function draw(opts) {
     var isNav = !!(opts && opts.nav);
     var isHome = S.mod === 'home';
-    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.68');
+    var ttl = 'SPX Mobile', subHtml = esc((S.sync ? ('Atualizado ' + S.sync) : S.stationName) + ' • v6.69');
     if (S.mod === 'audit') {
       ttl = 'Audit Management';
       if (S.av === 'r' && S.t) {
@@ -6574,18 +6608,18 @@
       }
     } else if (S.mod === 'order') {
       ttl = S.brId ? S.brId : 'Order Tracking';
-      subHtml = esc('Pesquisa de Pacotes • v6.68');
+      subHtml = esc('Pesquisa de Pacotes • v6.69');
     } else if (S.mod === 'eah') {
       ttl = 'Entrada e Resolução Única EHA';
-      subHtml = esc('Single Inbound & Resolve • v6.68');
+      subHtml = esc('Single Inbound & Resolve • v6.69');
     } else if (S.mod === 'parcel') {
       ttl = 'Parcel Sweeper';
       subHtml = S.psView === 'detail' && S.psTask
         ? esc(S.psTask.task_id + (S.sync ? (' • ' + S.sync) : ''))
-        : esc('Separação & Bipagem • v6.68');
+        : esc('Separação & Bipagem • v6.69');
     } else if (S.mod === 'linehaul') {
       ttl = 'LineHaul BETA';
-      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.68');
+      subHtml = esc((S.lhSync ? ('Atualizado ' + S.lhSync) : 'Carretas & Viagens') + ' • v6.69');
     }
 
     var h = '';
@@ -6687,7 +6721,7 @@
       }).join('')
       + '</nav>'
       + '<div class="xdrw-ft">'
-      + '<span>SPX Mobile v6.68</span>'
+      + '<span>SPX Mobile v6.69</span>'
       + '<button type="button" id="sx-drw-cls" style="background:none;border:none;color:#9CA3AF;font-size:12px;cursor:pointer;padding:2px 4px;">Fechar</button>'
       + '</div>';
     drwEl.querySelectorAll('[data-dmod]').forEach(function (btn) {
